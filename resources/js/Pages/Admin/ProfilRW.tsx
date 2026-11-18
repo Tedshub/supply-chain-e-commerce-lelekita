@@ -1,0 +1,203 @@
+import { Head, useForm } from '@inertiajs/react';
+import AdminLayout from '@/Layouts/AdminLayout';
+import PetaLeaflet from '@/Components/PetaLeaflet';
+import { Rw } from '@/types';
+import { MapPin, Navigation, Clock, Phone, Building } from 'lucide-react';
+
+interface ProfilRWProps {
+    rw: { data: Rw };
+}
+
+export default function ProfilRW({ rw }: ProfilRWProps) {
+    const dataRw = rw.data;
+
+    const { data, setData, put, processing, errors } = useForm({
+        nama: dataRw.nama,
+        alamat: dataRw.alamat,
+        latitude: dataRw.latitude,
+        longitude: dataRw.longitude,
+        kontak: dataRw.kontak || '',
+        jam_pengambilan: dataRw.jam_pengambilan || '08:00 - 17:00 WIB',
+        deskripsi: dataRw.deskripsi || '',
+    });
+
+    const deteksiLokasi = () => {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const lat = Math.round(pos.coords.latitude * 10000000) / 10000000;
+            const lng = Math.round(pos.coords.longitude * 10000000) / 10000000;
+            setData((prev) => ({
+                ...prev,
+                latitude: lat,
+                longitude: lng,
+            }));
+        });
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        put(route('admin.rw_profile.update'));
+    };
+
+    return (
+        <AdminLayout>
+            <Head title={`Profil & Lokasi ${dataRw.nama} — Admin RW`} />
+
+            <div className="max-w-4xl space-y-8">
+                <div>
+                    <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
+                        Informasi RW & Titik Pengambilan
+                    </span>
+                    <h1 className="text-3xl font-black text-[#17302B] mt-1">
+                        Profil & Titik Lokasi {dataRw.nama}
+                    </h1>
+                    <p className="text-sm text-stone-600 mt-1">
+                        Pastikan titik latitude dan longitude akurat agar pembeli dalam radius terdekat dapat menemukan kolam lele Anda dengan presisi.
+                    </p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="bg-white p-6 sm:p-8 rounded-3xl border border-[#17302B]/10 shadow-sm space-y-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div className="space-y-1 sm:col-span-2">
+                            <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                                Nama RW / Kelompok Kolam
+                            </label>
+                            <input
+                                type="text"
+                                value={data.nama}
+                                onChange={(e) => setData('nama', e.target.value)}
+                                className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm"
+                                required
+                            />
+                            {errors.nama && <p className="text-xs text-rose-600 font-semibold">{errors.nama}</p>}
+                        </div>
+
+                        <div className="space-y-1 sm:col-span-2">
+                            <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                                Alamat Lengkap Kolam
+                            </label>
+                            <textarea
+                                value={data.alamat}
+                                onChange={(e) => setData('alamat', e.target.value)}
+                                rows={2}
+                                className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm"
+                                required
+                            />
+                            {errors.alamat && <p className="text-xs text-rose-600 font-semibold">{errors.alamat}</p>}
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                                Kontak Penanggung Jawab (HP/WA)
+                            </label>
+                            <input
+                                type="text"
+                                value={data.kontak}
+                                onChange={(e) => setData('kontak', e.target.value)}
+                                className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm"
+                                required
+                            />
+                            {errors.kontak && <p className="text-xs text-rose-600 font-semibold">{errors.kontak}</p>}
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                                Jam Operasional Pengambilan
+                            </label>
+                            <input
+                                type="text"
+                                value={data.jam_pengambilan}
+                                onChange={(e) => setData('jam_pengambilan', e.target.value)}
+                                placeholder="Misal: 08:00 - 17:00 WIB"
+                                className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm"
+                                required
+                            />
+                            {errors.jam_pengambilan && (
+                                <p className="text-xs text-rose-600 font-semibold">{errors.jam_pengambilan}</p>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Titik Koordinat Peta */}
+                    <div className="space-y-3 pt-4 border-t border-stone-100">
+                        <div className="flex items-center justify-between">
+                            <label className="text-xs font-bold uppercase tracking-wider text-[#2F6B4F] flex items-center gap-1.5">
+                                <MapPin className="w-4 h-4" />
+                                <span>Pilih Titik Kolam di Peta Leaflet</span>
+                            </label>
+                            <button
+                                type="button"
+                                onClick={deteksiLokasi}
+                                className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full bg-[#8DBF6A]/20 text-[#2F6B4F] hover:bg-[#8DBF6A]/30 transition-colors"
+                            >
+                                <Navigation className="w-3.5 h-3.5" />
+                                <span>Gunakan Lokasi Saat Ini</span>
+                            </button>
+                        </div>
+
+                        <PetaLeaflet
+                            center={[data.latitude, data.longitude]}
+                            allowPickLocation={true}
+                            onPilihTitik={(lat, lng) => {
+                                setData((prev) => ({ ...prev, latitude: lat, longitude: lng }));
+                            }}
+                            markers={[
+                                {
+                                    id: 'rw-titik',
+                                    latitude: data.latitude,
+                                    longitude: data.longitude,
+                                    title: data.nama,
+                                    badge: 'Titik Kolam RW',
+                                    isUser: false,
+                                },
+                            ]}
+                            className="h-72 w-full rounded-2xl border border-stone-200"
+                        />
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-[11px] font-bold text-stone-500 uppercase">
+                                    Latitude (-90 s/d 90)
+                                </label>
+                                <input
+                                    type="number"
+                                    step="0.0000001"
+                                    value={data.latitude}
+                                    onChange={(e) => setData('latitude', parseFloat(e.target.value) || 0)}
+                                    className="w-full rounded-xl border-stone-200 text-xs font-mono font-bold"
+                                    required
+                                />
+                                {errors.latitude && <p className="text-xs text-rose-600">{errors.latitude}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-stone-500 uppercase">
+                                    Longitude (-180 s/d 180)
+                                </label>
+                                <input
+                                    type="number"
+                                    step="0.0000001"
+                                    value={data.longitude}
+                                    onChange={(e) => setData('longitude', parseFloat(e.target.value) || 0)}
+                                    className="w-full rounded-xl border-stone-200 text-xs font-mono font-bold"
+                                    required
+                                />
+                                {errors.longitude && <p className="text-xs text-rose-600">{errors.longitude}</p>}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="pt-4">
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className="px-8 py-3.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-extrabold text-sm shadow-md transition-all active:scale-95 disabled:opacity-50"
+                        >
+                            {processing ? 'Menyimpan Perubahan...' : 'Simpan Perubahan Profil RW'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </AdminLayout>
+    );
+}

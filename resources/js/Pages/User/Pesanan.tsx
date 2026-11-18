@@ -1,0 +1,132 @@
+import { Head, Link } from '@inertiajs/react';
+import Navbar from '@/Components/Navbar';
+import Footer from '@/Components/Footer';
+import FlashMessage from '@/Components/FlashMessage';
+import { Order } from '@/types';
+import { Package, Clock, ArrowRight, CheckCircle2, AlertCircle, ShoppingBag } from 'lucide-react';
+
+interface PesananProps {
+    orders: {
+        data: Order[];
+        links: any[];
+    };
+}
+
+export default function Pesanan({ orders }: PesananProps) {
+    const daftarPesanan = orders.data || [];
+
+    return (
+        <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans">
+            <Head title="Pesanan Saya — LeleKita" />
+
+            <FlashMessage />
+            <Navbar />
+
+            <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+                    <div>
+                        <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
+                            Riwayat Pembelian
+                        </span>
+                        <h1 className="text-3xl font-black text-[#17302B] mt-1">Pesanan Saya</h1>
+                        <p className="text-sm text-stone-600 mt-1">
+                            Pantau status lele segar dan titik RW tempat Anda mengambil pesanan.
+                        </p>
+                    </div>
+
+                    <a
+                        href="/#produk-segar"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-bold shadow-sm transition-all"
+                    >
+                        <ShoppingBag className="w-4 h-4" />
+                        <span>Pesan Lele Lagi</span>
+                    </a>
+                </div>
+
+                {daftarPesanan.length === 0 ? (
+                    <div className="bg-white rounded-3xl p-12 text-center border border-[#17302B]/10 max-w-md mx-auto shadow-sm">
+                        <Package className="w-16 h-16 text-stone-300 mx-auto mb-4" />
+                        <h2 className="text-lg font-bold text-[#17302B]">Belum Ada Pesanan</h2>
+                        <p className="text-xs text-stone-500 mt-1 mb-6">
+                            Anda belum pernah melakukan pemesanan lele segar.
+                        </p>
+                        <a
+                            href="/#produk-segar"
+                            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2F6B4F] hover:bg-[#17302B] text-white font-bold text-sm shadow-md transition-all"
+                        >
+                            <span>Mulai Belanja</span>
+                            <ArrowRight className="w-4 h-4" />
+                        </a>
+                    </div>
+                ) : (
+                    <div className="space-y-4">
+                        {daftarPesanan.map((order) => (
+                            <div
+                                key={order.id}
+                                className="bg-white p-6 rounded-3xl border border-[#17302B]/10 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
+                            >
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-3">
+                                        <span className="font-mono font-bold text-sm text-[#17302B]">
+                                            {order.kode_pesanan}
+                                        </span>
+                                        <span
+                                            className={`text-xs font-bold px-3 py-1 rounded-full ${
+                                                order.status.value === 'SELESAI'
+                                                    ? 'bg-emerald-100 text-emerald-800'
+                                                    : order.status.value === 'SIAP_DIAMBIL'
+                                                    ? 'bg-green-100 text-green-800 animate-pulse'
+                                                    : order.status.value === 'DIBAYAR'
+                                                    ? 'bg-blue-100 text-blue-800'
+                                                    : order.status.value === 'MENUNGGU_PEMBAYARAN'
+                                                    ? 'bg-amber-100 text-amber-800'
+                                                    : 'bg-rose-100 text-rose-800'
+                                            }`}
+                                        >
+                                            {order.status.label}
+                                        </span>
+                                    </div>
+
+                                    <div className="text-xs text-stone-500">
+                                        Dipesan pada: {order.created_at}
+                                    </div>
+
+                                    {/* Items preview */}
+                                    <div className="text-sm font-semibold text-[#17302B]">
+                                        {order.items.map((it) => `${it.nama_produk} (${it.qty}x)`).join(', ')}
+                                    </div>
+
+                                    {/* Allocations summary */}
+                                    {order.allocations && order.allocations.length > 0 && (
+                                        <div className="text-xs text-[#2F6B4F] font-medium flex items-center gap-1.5">
+                                            <span>Ambil di:</span>
+                                            <span className="font-bold">
+                                                {order.allocations.map((a) => a.rw?.nama).filter(Boolean).join(' & ')}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center justify-between md:flex-col md:items-end gap-3 pt-4 md:pt-0 border-t md:border-t-0 border-stone-100">
+                                    <div className="text-lg font-black text-[#2F6B4F]">
+                                        {order.total_harga_format}
+                                    </div>
+
+                                    <Link
+                                        href={route('user.orders.show', order.id)}
+                                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-bold transition-all shadow-sm active:scale-95"
+                                    >
+                                        <span>Lihat Detail</span>
+                                        <ArrowRight className="w-3.5 h-3.5" />
+                                    </Link>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </main>
+
+            <Footer />
+        </div>
+    );
+}

@@ -1,0 +1,95 @@
+<?php
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\RwProfileController as AdminRwProfileController;
+use App\Http\Controllers\Admin\StockOpnameController as AdminStockOpnameController;
+use App\Http\Controllers\LandingPageController;
+use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Superadmin\AdminController as SuperadminAdminController;
+use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
+use App\Http\Controllers\Superadmin\OrderController as SuperadminOrderController;
+use App\Http\Controllers\Superadmin\PaymentController as SuperadminPaymentController;
+use App\Http\Controllers\Superadmin\ProductController as SuperadminProductController;
+use App\Http\Controllers\Superadmin\ReportController;
+use App\Http\Controllers\Superadmin\RwController as SuperadminRwController;
+use App\Http\Controllers\User\OrderController as UserOrderController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+// Public routes
+Route::get('/', [LandingPageController::class, 'index'])->name('home');
+Route::get('/api/rw-terdekat', [LandingPageController::class, 'cekRwTerdekat'])->name('api.rw_terdekat');
+
+// Webhook Midtrans (No auth & excluded from CSRF)
+Route::post('/midtrans/notification', [MidtransWebhookController::class, 'handle'])->name('midtrans.webhook');
+
+// Dashboard dispatcher based on user role
+Route::get('/dashboard', function (Request $request) {
+    $user = $request->user();
+
+    if ($user->role === UserRole::Superadmin) {
+        return redirect()->route('superadmin.dashboard');
+    }
+
+    if ($user->role === UserRole::Admin) {
+        return redirect()->route('admin.dashboard');
+    }
+
+    return redirect()->route('user.orders.index');
+})->middleware(['auth'])->name('dashboard');
+
+// Profile routes
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// User / Pembeli routes
+Route::middleware(['auth', 'role:user'])->group(function () {
+    Route::get('/checkout', [UserOrderController::class, 'checkout'])->name('user.checkout');
+    Route::post('/checkout', [UserOrderController::class, 'store'])->name('user.checkout.store');
+    Route::get('/pesanan', [UserOrderController::class, 'index'])->name('user.orders.index');
+    Route::get('/pesanan/{order}', [UserOrderController::class, 'show'])->name('user.orders.show');
+    Route::post('/pesanan/{order}/batal', [UserOrderController::class, 'cancel'])->name('user.orders.cancel');
+});
+
+// Admin RW routes
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('orders.index');
+    Route::post('/alokasi/{alokasi}/siap-diambil', [AdminOrderController::class, 'tandaiSiapDiambil'])->name('allocations.ready');
+    Route::post('/alokasi/{alokasi}/selesai', [AdminOrderController::class, 'selesaikanPengambilan'])->name('allocations.complete');
+    Route::post('/alokasi/{alokasi}/geser', [AdminOrderController::class, 'geser'])->name('allocations.shift');
+    Route::get('/stock-opname', [AdminStockOpnameController::class, 'index'])->name('stock_opname.index');
+    Route::post('/stock-opname', [AdminStockOpnameController::class, 'store'])->name('stock_opname.store');
+    Route::get('/profil-rw', [AdminRwProfileController::class, 'edit'])->name('rw_profile.edit');
+    Route::put('/profil-rw', [AdminRwProfileController::class, 'update'])->name('rw_profile.update');
+});
+
+// Superadmin routes
+Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/dashboard', [SuperadminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/rw', [SuperadminRwController::class, 'index'])->name('rw.index');
+    Route::post('/rw', [SuperadminRwController::class, 'store'])->name('rw.store');
+    Route::put('/rw/{rw}', [SuperadminRwController::class, 'update'])->name('rw.update');
+    Route::post('/rw/{rw}/toggle', [SuperadminRwController::class, 'toggleActive'])->name('rw.toggle');
+    Route::get('/produk', [SuperadminProductController::class, 'index'])->name('products.index');
+    Route::post('/produk', [SuperadminProductController::class, 'store'])->name('products.store');
+    Route::put('/produk/{product}', [SuperadminProductController::class, 'update'])->name('products.update');
+    Route::post('/produk/{product}/toggle', [SuperadminProductController::class, 'toggleActive'])->name('products.toggle');
+    Route::get('/pesanan', [SuperadminOrderController::class, 'index'])->name('orders.index');
+    Route::get('/pembayaran', [SuperadminPaymentController::class, 'index'])->name('payments.index');
+    Route::get('/admin-rw', [SuperadminAdminController::class, 'index'])->name('admins.index');
+    Route::post('/admin-rw', [SuperadminAdminController::class, 'store'])->name('admins.store');
+    Route::put('/admin-rw/{admin}', [SuperadminAdminController::class, 'update'])->name('admins.update');
+    Route::delete('/admin-rw/{admin}', [SuperadminAdminController::class, 'destroy'])->name('admins.destroy');
+    Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan/penjualan/csv', [ReportController::class, 'exportPenjualan'])->name('reports.sales_csv');
+    Route::get('/laporan/stok/csv', [ReportController::class, 'exportStokRw'])->name('reports.stock_csv');
+});
+
+require __DIR__.'/auth.php';
