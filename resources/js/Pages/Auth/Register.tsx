@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -7,6 +7,7 @@ import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 import { ShoppingBag, Network, MapPin, Navigation, Clock, Phone, Building2 } from 'lucide-react';
+import AOS from 'aos';
 
 interface Props {
     initialRole?: 'pembeli' | 'admin_rw';
@@ -16,6 +17,10 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
     const [roleDipilih, setRoleDipilih] = useState<'pembeli' | 'admin_rw'>(initialRole);
     const [pesanGps, setPesanGps] = useState<string>('');
     const [sedangDeteksiGps, setSedangDeteksiGps] = useState<boolean>(false);
+
+    useEffect(() => {
+        AOS.refresh();
+    }, []);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         tipe_akun: initialRole,
@@ -36,6 +41,7 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
     const gantiTipeAkun = (tipe: 'pembeli' | 'admin_rw') => {
         setRoleDipilih(tipe);
         setData('tipe_akun', tipe);
+        setTimeout(() => AOS.refresh(), 100);
     };
 
     const deteksiLokasiKolam = () => {
@@ -80,7 +86,7 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
             <Head title={roleDipilih === 'admin_rw' ? 'Daftar Pengelola RW - LeleKita' : 'Daftar Pembeli - LeleKita'} />
 
             {/* Segmented Switcher Menu for Roles */}
-            <div className="flex p-1 bg-[#F6F2EA] rounded-2xl mb-6 border border-[#17302B]/10">
+            <div className="flex p-1 bg-[#F6F2EA] rounded-2xl mb-6 border border-[#17302B]/10" data-aos="fade-up">
                 <button
                     type="button"
                     onClick={() => gantiTipeAkun('pembeli')}
@@ -108,7 +114,7 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
             </div>
 
             {/* Header info per role */}
-            <div className="mb-6">
+            <div className="mb-6" data-aos="fade-up" data-aos-delay="50">
                 {roleDipilih === 'pembeli' ? (
                     <div>
                         <div className="flex items-center gap-2 mb-1">
@@ -132,7 +138,7 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
                 )}
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-4" data-aos="fade-up" data-aos-delay="100">
                 <input type="hidden" name="tipe_akun" value={roleDipilih} />
 
                 {/* Bagian 1: Data Pengguna / Pengelola */}
@@ -376,7 +382,7 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
             </form>
 
             {/* Quick role switcher footer note */}
-            <div className="mt-6 pt-4 border-t border-[#17302B]/10 text-center text-xs text-[#17302B]/70">
+            <div className="mt-6 pt-4 border-t border-[#17302B]/10 text-center text-xs text-[#17302B]/70" data-aos="fade-up" data-aos-delay="150">
                 {roleDipilih === 'pembeli' ? (
                     <p>
                         Ingin mendaftarkan kolam budidaya RW Anda?{' '}
@@ -403,7 +409,7 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
             </div>
 
             {/* Link to Login */}
-            <div className="mt-3 text-center text-xs text-[#17302B]/70">
+            <div className="mt-3 text-center text-xs text-[#17302B]/70" data-aos="fade-up" data-aos-delay="200">
                 Sudah memiliki akun LeleKita?{' '}
                 <Link
                     href={route('login')}

@@ -17,6 +17,7 @@ use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -83,10 +84,10 @@ class OrderController extends Controller
                 $validated['catatan'] ?? null
             );
 
-            // Simpan file bukti transfer jika diunggah
+            // Simpan file bukti transfer secara privat pada storage/app/private
             $buktiPath = null;
             if ($request->hasFile('bukti_transfer')) {
-                $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'public');
+                $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'local');
             }
 
             $primaryRw = $orderBaru->allocations->first()?->rw_id;
@@ -152,7 +153,19 @@ class OrderController extends Controller
         ]);
 
         try {
-            $path = $request->file('bukti_transfer')->store('bukti_transfer', 'public');
+            $payment = $order->payment;
+
+            // Hapus file bukti lama dari storage jika sebelumnya sudah ada
+            if ($payment && $payment->bukti_transfer) {
+                if (Storage::disk('local')->exists($payment->bukti_transfer)) {
+                    Storage::disk('local')->delete($payment->bukti_transfer);
+                } elseif (Storage::disk('public')->exists($payment->bukti_transfer)) {
+                    Storage::disk('public')->delete($payment->bukti_transfer);
+                }
+            }
+
+            // Simpan file bukti baru ke storage/app/private via disk 'local'
+            $path = $request->file('bukti_transfer')->store('bukti_transfer', 'local');
 
             $payment = $order->payment;
             if (! $payment) {
@@ -175,7 +188,7 @@ class OrderController extends Controller
                 ]);
             }
 
-            return back()->with('success', 'Bukti pembayaran berhasil diunggah! Menunggu konfirmasi dari Admin RW.');
+            return back()->with('success', 'Bukti pembayaran berhasil diunggah! Menunggu konfirmasi dari penjual.');
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -187,6 +200,9 @@ class OrderController extends Controller
 
         try {
             $order->markAsDibatalkan();
+            if ($order->payment && $order->payment->status !== PaymentStatus::Settlement) {
+                $order->payment->update(['status' => PaymentStatus::Cancel]);
+            }
             $this->alokasiStokService->rilisReservasi($order, 'Dibatalkan oleh pembeli');
 
             return back()->with('success', 'Pesanan berhasil dibatalkan dan reservasi stok telah dirilis.');

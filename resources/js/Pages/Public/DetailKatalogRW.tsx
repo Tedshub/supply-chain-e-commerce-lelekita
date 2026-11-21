@@ -1,11 +1,13 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { useState, useMemo } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import CartDrawer from '@/Components/CartDrawer';
 import FlashMessage from '@/Components/FlashMessage';
 import PetaLeaflet from '@/Components/PetaLeaflet';
-import { Product, Rw } from '@/types';
+import GpsNotificationBanner from '@/Components/GpsNotificationBanner';
+import { useUserLocation } from '@/Hooks/useUserLocation';
+import { PageProps, Product, Rw } from '@/types';
 import { tambahKeKeranjang } from '@/Utils/cart';
 import {
     MapPin,
@@ -20,6 +22,7 @@ import {
     Waves,
     Building2,
     ExternalLink,
+    LocateFixed,
 } from 'lucide-react';
 
 interface DetailKatalogRWProps {
@@ -29,37 +32,36 @@ interface DetailKatalogRWProps {
 }
 
 export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatalogRWProps) {
+    const { auth } = usePage<PageProps>().props;
     const dataRw = rw.data;
     const daftarProduk = products.data || [];
     const daftarRwLain = other_rws.data || [];
 
     const [bukaKeranjang, setBukaKeranjang] = useState(false);
-    const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
 
-    // Ambil lokasi GPS jika diizinkan untuk menghitung jarak presisi
-    useEffect(() => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    setUserLocation({
-                        lat: pos.coords.latitude,
-                        lng: pos.coords.longitude,
-                    });
-                },
-                () => {
-                    // Fallback lokasi Semarang / Kembangarum
-                    setUserLocation({ lat: -6.9922, lng: 110.3792 });
-                }
-            );
-        } else {
-            setUserLocation({ lat: -6.9922, lng: 110.3792 });
-        }
-    }, []);
+    // Sistem pengecekan perizinan & status GPS secara berkala dan reaktif
+    const {
+        location: userLocation,
+        hasRealGps,
+        isLoading: loadingLokasi,
+        isDisconnected,
+        permissionState,
+        statusMessage: pesanLokasi,
+        requestLocation: deteksiLokasiGps,
+        setManualLocation,
+    } = useUserLocation({
+        authLocation:
+            auth?.user?.latitude && auth?.user?.longitude
+                ? { lat: Number(auth.user.latitude), lng: Number(auth.user.longitude) }
+                : null,
+    });
 
-    // Hitung jarak user ke RW ini
+    // Hitung jarak user ke RW ini secara akurat
     const jarakKm = useMemo(() => {
-        const uLat = userLocation?.lat ?? -6.9922;
-        const uLng = userLocation?.lng ?? 110.3792;
+        if (!hasRealGps) return null;
+
+        const uLat = userLocation.lat;
+        const uLng = userLocation.lng;
 
         const dLat = (dataRw.latitude - uLat) * (Math.PI / 180);
         const dLon = (dataRw.longitude - uLng) * (Math.PI / 180);
@@ -71,7 +73,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                 Math.sin(dLon / 2);
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return Math.round(6371 * c * 10) / 10;
-    }, [dataRw, userLocation]);
+    }, [dataRw, userLocation, hasRealGps]);
 
     // Total stok tersedia di RW ini
     const totalStokRw = useMemo(() => {
@@ -84,29 +86,33 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
     };
 
     // Marker peta Leaflet
-    const petaMarkers = [
-        {
-            id: `rw-${dataRw.id}`,
-            latitude: dataRw.latitude,
-            longitude: dataRw.longitude,
-            title: dataRw.nama,
-            description: `${dataRw.alamat} (Buka: ${dataRw.jam_pengambilan})`,
-            badge: 'Titik Kolam RW',
-            isUser: false,
-        },
-    ];
+    const petaMarkers = useMemo(() => {
+        const markers = [
+            {
+                id: `rw-${dataRw.id}`,
+                latitude: dataRw.latitude,
+                longitude: dataRw.longitude,
+                title: dataRw.nama,
+                description: `${dataRw.alamat} (Buka: ${dataRw.jam_pengambilan})`,
+                badge: 'Titik Kolam RW',
+                isUser: false,
+            },
+        ];
 
-    if (userLocation) {
-        petaMarkers.push({
-            id: 'user-pin',
-            latitude: userLocation.lat,
-            longitude: userLocation.lng,
-            title: 'Lokasi Anda',
-            description: 'Titik acuan pengambilan lele',
-            badge: 'Posisi Anda',
-            isUser: true,
-        });
-    }
+        if (hasRealGps) {
+            markers.push({
+                id: 'user-pin',
+                latitude: userLocation.lat,
+                longitude: userLocation.lng,
+                title: 'Lokasi Sebenarnya Anda',
+                description: 'Titik posisi Anda terhadap kolam RW',
+                badge: isDisconnected ? 'Lokasi Terakhir' : 'Posisi Anda',
+                isUser: true,
+            });
+        }
+
+        return markers;
+    }, [dataRw, userLocation, hasRealGps, isDisconnected]);
 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30 pb-20 md:pb-0">
@@ -117,6 +123,16 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
             <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+                {/* Banner Pengecekan GPS & Permintaan Izin Otomatis / Ketika Terputus */}
+                <GpsNotificationBanner
+                    isDisconnected={isDisconnected}
+                    permissionState={permissionState}
+                    onRecheck={deteksiLokasiGps}
+                    isLoading={loadingLokasi}
+                    message={pesanLokasi}
+                    className="mb-6"
+                />
+
                 {/* Breadcrumb & Tombol Kembali */}
                 <div className="mb-6">
                     <Link
@@ -141,7 +157,11 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
 
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8DBF6A]/20 text-[#2F6B4F]">
                                     <MapPin className="w-3.5 h-3.5" />
-                                    <span>± {jarakKm} km dari lokasi Anda</span>
+                                    <span>
+                                        {jarakKm !== null
+                                            ? '± ' + jarakKm + ' km dari posisi Anda'
+                                            : 'Menghitung jarak...'}
+                                    </span>
                                 </span>
                             </div>
 
@@ -196,16 +216,42 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
 
                         {/* Kolom Kanan: Peta Titik Kolam RW */}
                         <div className="lg:col-span-5 space-y-2">
-                            <div className="flex items-center justify-between text-xs text-stone-500 font-bold uppercase tracking-wider">
-                                <span>Titik Koordinat Kolam</span>
-                                <span className="text-[#2F6B4F]">Leaflet Satellite Map</span>
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5 text-xs text-stone-600 font-bold uppercase tracking-wider">
+                                    <LocateFixed className="w-3.5 h-3.5 text-[#2F6B4F]" />
+                                    <span>Peta Titik Kolam & Anda</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={deteksiLokasiGps}
+                                    disabled={loadingLokasi}
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#8DBF6A]/20 text-[#2F6B4F] hover:bg-[#8DBF6A]/40 transition-colors active:scale-95 disabled:opacity-50"
+                                    title="Perbarui titik lokasi GPS Anda saat ini"
+                                >
+                                    <Navigation className={`w-3 h-3 ${loadingLokasi ? 'animate-spin' : ''}`} />
+                                    <span>{loadingLokasi ? 'Mencari...' : 'Perbarui GPS'}</span>
+                                </button>
                             </div>
+
+                            {pesanLokasi && (
+                                <p className="text-[11px] text-stone-500 italic px-0.5 leading-tight">
+                                    {pesanLokasi}
+                                </p>
+                            )}
+
                             <PetaLeaflet
                                 center={[dataRw.latitude, dataRw.longitude]}
-                                zoom={17}
                                 markers={petaMarkers}
+                                allowPickLocation={true}
+                                onPilihTitik={(lat, lng) => {
+                                    setManualLocation({ lat, lng });
+                                }}
                                 className="h-64 sm:h-72 w-full rounded-2xl border border-stone-200 overflow-hidden shadow-xs"
                             />
+
+                            <p className="text-[10px] text-stone-400 text-center">
+                                Tip: Klik titik pada peta jika ingin menandai posisi Anda secara manual.
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -224,14 +270,6 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                                 Pilih produk lele segar di bawah ini. Stok dialokasikan langsung dari kolam warga {dataRw.nama}.
                             </p>
                         </div>
-
-                        <button
-                            onClick={() => setBukaKeranjang(true)}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-bold shadow-md transition-all active:scale-95 shrink-0"
-                        >
-                            <ShoppingBag className="w-4 h-4" />
-                            <span>Buka Keranjang Belanja</span>
-                        </button>
                     </div>
 
                     {/* Grid Produk */}

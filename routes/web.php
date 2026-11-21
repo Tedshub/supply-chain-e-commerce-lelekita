@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\RwProfileController as AdminRwProfileController;
 use App\Http\Controllers\Admin\StockOpnameController as AdminStockOpnameController;
 use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\AdminController as SuperadminAdminController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
@@ -42,11 +43,12 @@ Route::get('/dashboard', function (Request $request) {
     return redirect()->route('user.orders.index');
 })->middleware(['auth'])->name('dashboard');
 
-// Profile routes
+// Profile & Private Payment Proof routes
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/pembayaran/{payment}/bukti/{filename?}', [PaymentProofController::class, 'show'])->name('payments.bukti');
 });
 
 // User / Pembeli routes

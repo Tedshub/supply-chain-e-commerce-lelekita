@@ -64,7 +64,12 @@ class OrderResource extends JsonResource
                 'midtrans_order_id' => $this->payment->midtrans_order_id,
                 'metode' => $this->payment->metode,
                 'bukti_transfer' => $this->payment->bukti_transfer,
-                'bukti_transfer_url' => $this->payment->bukti_transfer ? asset('storage/'.$this->payment->bukti_transfer) : null,
+                'bukti_transfer_url' => $this->payment->bukti_transfer
+                    ? route('payments.bukti', [
+                        'payment' => $this->payment->id,
+                        'filename' => basename($this->payment->bukti_transfer),
+                    ])
+                    : null,
                 'catatan_admin' => $this->payment->catatan_admin,
                 'status' => [
                     'value' => $this->payment->status->value,

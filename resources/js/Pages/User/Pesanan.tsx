@@ -78,12 +78,20 @@ export default function Pesanan({ orders }: PesananProps) {
                                                     ? 'bg-green-100 text-green-800 animate-pulse'
                                                     : order.status.value === 'DIBAYAR'
                                                     ? 'bg-blue-100 text-blue-800'
+                                                    : order.status.value === 'DIBATALKAN'
+                                                    ? 'bg-rose-100 text-rose-800'
+                                                    : order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' && order.status.value === 'MENUNGGU_PEMBAYARAN'
+                                                    ? 'bg-amber-100 text-amber-800'
                                                     : order.status.value === 'MENUNGGU_PEMBAYARAN'
                                                     ? 'bg-amber-100 text-amber-800'
                                                     : 'bg-rose-100 text-rose-800'
                                             }`}
                                         >
-                                            {order.status.label}
+                                            {order.status.value === 'DIBATALKAN'
+                                                ? 'Dibatalkan'
+                                                : order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' && order.status.value === 'MENUNGGU_PEMBAYARAN'
+                                                ? 'Menunggu Konfirmasi Penjual'
+                                                : order.status.label}
                                         </span>
                                     </div>
 
@@ -126,7 +134,7 @@ export default function Pesanan({ orders }: PesananProps) {
                 )}
             </main>
 
-            <Footer />
+            <Footer className="hidden md:block" />
         </div>
     );
 }

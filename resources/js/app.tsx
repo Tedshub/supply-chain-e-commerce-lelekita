@@ -3,7 +3,7 @@ import './bootstrap';
 
 import AOS from 'aos';
 import 'aos/dist/aos.css';
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
@@ -19,8 +19,21 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
         root.render(<App {...props} />);
-        // Initialize AOS for scroll animations
-        AOS.init({ duration: 800, once: true });
+
+        // Inisialisasi AOS untuk animasi saat pertama dibuka, direfresh, dan saat scroll
+        AOS.init({
+            duration: 800,
+            easing: 'ease-out-cubic',
+            once: false,
+            offset: 40,
+        });
+
+        // Refresh AOS setiap kali ada navigasi atau halaman baru dimuat
+        router.on('navigate', () => {
+            setTimeout(() => {
+                AOS.refreshHard();
+            }, 60);
+        });
     },
     progress: {
         color: '#4B5563',

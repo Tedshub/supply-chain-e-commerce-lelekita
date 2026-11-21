@@ -21,6 +21,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
     const { auth } = usePage<PageProps>().props;
     const [jumlahItem, setJumlahItem] = useState(0);
     const [currentPath, setCurrentPath] = useState('');
+    const [menuProfilBuka, setMenuProfilBuka] = useState(false);
 
     const updateJumlahItem = () => {
         const itemKeranjang = ambilKeranjang();
@@ -37,6 +38,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
 
     const isBeranda = currentPath === '/' || currentPath === '';
     const isPesanan = currentPath.startsWith('/pesanan');
+    const isKeranjang = currentPath === '/checkout';
 
     const handleMulaiBelanja = (e: React.MouseEvent<HTMLAnchorElement>) => {
         if (window.location.pathname === '/' || window.location.pathname === '') {
@@ -142,16 +144,109 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                                     </span>
                                 </div>
 
-                                {/* Logout Button (Selalu tampil di navigasi) */}
-                                <Link
-                                    href={route('logout')}
-                                    method="post"
-                                    as="button"
-                                    className="p-1.5 sm:p-2 text-rose-600 hover:text-rose-700 rounded-full hover:bg-rose-50 border border-rose-200 sm:border-transparent transition-colors"
-                                    title="Keluar"
-                                >
-                                    <LogOut className="w-4 h-4" />
-                                </Link>
+                                {/* User Profile Dropdown Button */}
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMenuProfilBuka(!menuProfilBuka)}
+                                        className={`p-2 rounded-full border transition-all flex items-center justify-center ${
+                                            menuProfilBuka
+                                                ? 'bg-[#2F6B4F] text-white border-[#2F6B4F] shadow-sm'
+                                                : 'bg-white border-[#17302B]/10 hover:border-[#2F6B4F] text-[#17302B] hover:text-[#2F6B4F] shadow-xs'
+                                        }`}
+                                        title="Menu Akun"
+                                        aria-label="Menu Akun"
+                                    >
+                                        <User className="w-4 h-4" />
+                                    </button>
+
+                                    {menuProfilBuka && (
+                                        <>
+                                            {/* Backdrop */}
+                                            <div
+                                                className="fixed inset-0 z-40"
+                                                onClick={() => setMenuProfilBuka(false)}
+                                            />
+
+                                            {/* Dropdown Card */}
+                                            <div className="absolute right-0 top-full mt-2 w-60 rounded-3xl bg-[#F6F2EA] border border-[#17302B]/15 shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                                                {/* User Info Header */}
+                                                <div className="p-3 bg-white rounded-2xl border border-[#17302B]/5 mb-1.5 shadow-xs">
+                                                    <div className="font-extrabold text-xs text-[#17302B] truncate">
+                                                        {auth.user.name}
+                                                    </div>
+                                                    <div className="text-[11px] text-stone-500 truncate mt-0.5">
+                                                        {auth.user.email}
+                                                    </div>
+                                                    <div className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8DBF6A]/20 text-[#2F6B4F]">
+                                                        {auth.user.role === 'admin'
+                                                            ? auth.user.rw?.nama || 'Admin RW'
+                                                            : auth.user.role === 'superadmin'
+                                                              ? 'Superadmin'
+                                                              : 'Pembeli'}
+                                                    </div>
+                                                </div>
+
+                                                <div className="space-y-1">
+                                                    <Link
+                                                        href={route('profile.edit')}
+                                                        onClick={() => setMenuProfilBuka(false)}
+                                                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#17302B] hover:text-[#2F6B4F] hover:bg-white rounded-xl transition-all"
+                                                    >
+                                                        <User className="w-4 h-4 text-[#2F6B4F]" />
+                                                        <span>Edit Profil</span>
+                                                    </Link>
+
+                                                    {auth.user.role === 'user' && (
+                                                        <Link
+                                                            href={route('user.orders.index')}
+                                                            onClick={() => setMenuProfilBuka(false)}
+                                                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#17302B] hover:text-[#2F6B4F] hover:bg-white rounded-xl transition-all"
+                                                        >
+                                                            <Package className="w-4 h-4 text-[#2F6B4F]" />
+                                                            <span>Pesanan Saya</span>
+                                                        </Link>
+                                                    )}
+
+                                                    {auth.user.role === 'admin' && (
+                                                        <Link
+                                                            href={route('admin.dashboard')}
+                                                            onClick={() => setMenuProfilBuka(false)}
+                                                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#17302B] hover:text-[#2F6B4F] hover:bg-white rounded-xl transition-all"
+                                                        >
+                                                            <LayoutDashboard className="w-4 h-4 text-[#2F6B4F]" />
+                                                            <span>Panel Admin RW</span>
+                                                        </Link>
+                                                    )}
+
+                                                    {auth.user.role === 'superadmin' && (
+                                                        <Link
+                                                            href={route('superadmin.dashboard')}
+                                                            onClick={() => setMenuProfilBuka(false)}
+                                                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#17302B] hover:text-[#EE7358] hover:bg-white rounded-xl transition-all"
+                                                        >
+                                                            <LayoutDashboard className="w-4 h-4 text-[#EE7358]" />
+                                                            <span>Panel Superadmin</span>
+                                                        </Link>
+                                                    )}
+
+                                                    <div className="pt-1 border-t border-[#17302B]/10 my-1" />
+
+                                                    <Link
+                                                        href={route('logout')}
+                                                        method="post"
+                                                        as="button"
+                                                        onClick={() => setMenuProfilBuka(false)}
+                                                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-all text-left"
+                                                    >
+                                                        <LogOut className="w-4 h-4" />
+                                                        <span>Keluar (Logout)</span>
+                                                    </Link>
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
                             </div>
                         ) : (
                             <div className="flex items-center gap-2">
@@ -208,12 +303,20 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                         <span className="text-[10px] mt-0.5 tracking-tight">Katalog</span>
                     </a>
 
-                    {/* Tab 3: Keranjang Belanja */}
-                    <button
-                        onClick={onBukaKeranjang || (() => (window.location.href = '/checkout'))}
-                        className="flex flex-col items-center justify-center py-1 relative text-stone-500 hover:text-[#2F6B4F] transition-all"
+                    {/* Tab 3: Keranjang Belanja (Mobile: Menuju Halaman Keranjang) */}
+                    <Link
+                        href={route('user.checkout')}
+                        className={`flex flex-col items-center justify-center py-1 relative transition-all ${
+                            isKeranjang
+                                ? 'text-[#2F6B4F] font-bold'
+                                : 'text-stone-500 hover:text-[#2F6B4F]'
+                        }`}
                     >
-                        <div className="relative p-1 rounded-full">
+                        <div
+                            className={`relative p-1 rounded-full ${
+                                isKeranjang ? 'bg-[#2F6B4F]/10' : ''
+                            }`}
+                        >
                             <ShoppingBag className="w-5 h-5" />
                             {jumlahItem > 0 && (
                                 <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
@@ -222,7 +325,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                             )}
                         </div>
                         <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
-                    </button>
+                    </Link>
 
                     {/* Tab 4: Jaringan RW */}
                     <a

@@ -38,7 +38,12 @@ class OrderAllocationResource extends JsonResource
                 'payment' => $this->order->payment ? [
                     'id' => $this->order->payment->id,
                     'metode' => $this->order->payment->metode,
-                    'bukti_transfer_url' => $this->order->payment->bukti_transfer ? asset('storage/'.$this->order->payment->bukti_transfer) : null,
+                    'bukti_transfer_url' => $this->order->payment->bukti_transfer
+                        ? route('payments.bukti', [
+                            'payment' => $this->order->payment->id,
+                            'filename' => basename($this->order->payment->bukti_transfer),
+                        ])
+                        : null,
                     'catatan_admin' => $this->order->payment->catatan_admin,
                     'status' => [
                         'value' => $this->order->payment->status->value,

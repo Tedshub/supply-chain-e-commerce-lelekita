@@ -6,7 +6,7 @@ export default function GuestLayout({ children }: PropsWithChildren) {
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans flex flex-col justify-between p-4 sm:p-8">
             {/* Top Navigation */}
-            <header className="max-w-md sm:max-w-lg mx-auto w-full flex items-center justify-between pb-6">
+            <header className="max-w-md sm:max-w-lg mx-auto w-full flex items-center justify-between pb-6" data-aos="fade-down" data-aos-duration="600">
                 <Link
                     href="/"
                     className="inline-flex items-center gap-2 text-xs font-bold text-[#17302B]/70 hover:text-[#17302B] transition-colors py-1 px-3 rounded-full hover:bg-white/60"
@@ -18,7 +18,7 @@ export default function GuestLayout({ children }: PropsWithChildren) {
 
             {/* Main Auth Card */}
             <main className="w-full max-w-md mx-auto my-auto">
-                <div className="text-center mb-6">
+                <div className="text-center mb-6" data-aos="fade-down" data-aos-delay="100" data-aos-duration="600">
                     <Link href="/" className="inline-block group">
                         <span className="font-extrabold text-3xl sm:text-4xl tracking-tight text-[#17302B] transition-transform group-hover:scale-105 inline-block">
                             lelekita<span className="text-[#EE7358]">.</span>
@@ -29,7 +29,7 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                     </p>
                 </div>
 
-                <div className="bg-white rounded-3xl border border-[#17302B]/10 shadow-xl shadow-[#17302B]/5 p-6 sm:p-8">
+                <div className="bg-white rounded-3xl border border-[#17302B]/10 shadow-xl shadow-[#17302B]/5 p-6 sm:p-8" data-aos="fade-up" data-aos-duration="700">
                     {children}
                 </div>
             </main>

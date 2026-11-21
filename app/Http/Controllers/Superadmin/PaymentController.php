@@ -51,7 +51,12 @@ class PaymentController extends Controller
                         'label' => $p->status->label(),
                     ],
                     'metode' => $p->metode,
-                    'bukti_transfer_url' => $p->bukti_transfer ? asset('storage/'.$p->bukti_transfer) : null,
+                    'bukti_transfer_url' => $p->bukti_transfer
+                        ? route('payments.bukti', [
+                            'payment' => $p->id,
+                            'filename' => basename($p->bukti_transfer),
+                        ])
+                        : null,
                     'catatan_admin' => $p->catatan_admin,
                     'payload_notifikasi' => $p->payload_notifikasi,
                     'paid_at' => $p->paid_at ? $p->paid_at->format('d M Y H:i') : null,

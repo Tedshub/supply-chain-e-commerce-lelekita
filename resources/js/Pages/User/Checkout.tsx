@@ -4,6 +4,9 @@ import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
 import PetaLeaflet from '@/Components/PetaLeaflet';
+import GpsNotificationBanner from '@/Components/GpsNotificationBanner';
+import { useUserLocation } from '@/Hooks/useUserLocation';
+import { ambilLokasiTersimpan, simpanLokasiUser } from '@/Utils/location';
 import { Product, Rw } from '@/types';
 import { ambilKeranjang, ubahQtyKeranjang, kosongkanKeranjang, CartItem } from '@/Utils/cart';
 import {
@@ -15,12 +18,9 @@ import {
     ShieldCheck,
     CreditCard,
     Banknote,
-    Upload,
-    FileText,
     Check,
     Copy,
-    Building2,
-    X,
+    Info,
 } from 'lucide-react';
 
 interface CheckoutProps {
@@ -36,19 +36,45 @@ interface CheckoutProps {
 export default function Checkout({ products, rws, default_location }: CheckoutProps) {
     const [keranjang, setKeranjang] = useState<CartItem[]>([]);
     const [copiedRekening, setCopiedRekening] = useState(false);
-    const [previewBukti, setPreviewBukti] = useState<string | null>(null);
 
     const daftarRw = rws?.data || [];
+    const storedCoords = ambilLokasiTersimpan();
 
     const { data, setData, post, processing, errors } = useForm({
         items: [] as Array<{ product_id: number; qty: number }>,
-        latitude: default_location.latitude || -6.2088,
-        longitude: default_location.longitude || 106.8456,
+        latitude: storedCoords?.lat || default_location.latitude || -6.995549,
+        longitude: storedCoords?.lng || default_location.longitude || 110.373614,
         alamat: default_location.alamat || '',
         catatan: '',
         metode_pembayaran: 'TRANSFER' as 'TRANSFER' | 'COD',
-        bukti_transfer: null as File | null,
     });
+
+    // Pantau & periksa status GPS secara aktif
+    const {
+        location: gpsCoords,
+        hasRealGps,
+        isLoading: loadingGps,
+        isDisconnected: isGpsDisconnected,
+        permissionState: gpsPermissionState,
+        statusMessage: gpsStatusMsg,
+        requestLocation: deteksiLokasiGps,
+    } = useUserLocation({
+        authLocation:
+            default_location.latitude && default_location.longitude
+                ? { lat: default_location.latitude, lng: default_location.longitude }
+                : null,
+    });
+
+    // Sinkronkan koordinat GPS terbaru ke form jika belum diubah manual
+    useEffect(() => {
+        if (hasRealGps && gpsCoords) {
+            setData((prev) => ({
+                ...prev,
+                latitude: gpsCoords.lat,
+                longitude: gpsCoords.lng,
+            }));
+        }
+    }, [gpsCoords, hasRealGps]);
 
     useEffect(() => {
         const itemTersimpan = ambilKeranjang();
@@ -104,38 +130,7 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
     };
 
     const deteksiLokasi = () => {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition((pos) => {
-            const lat = Math.round(pos.coords.latitude * 10000000) / 10000000;
-            const lng = Math.round(pos.coords.longitude * 10000000) / 10000000;
-            setData((prev) => ({
-                ...prev,
-                latitude: lat,
-                longitude: lng,
-                alamat: prev.alamat || 'Lokasi Terdeteksi GPS',
-            }));
-        });
-    };
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            setData('bukti_transfer', file);
-            if (file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    setPreviewBukti(reader.result as string);
-                };
-                reader.readAsDataURL(file);
-            } else {
-                setPreviewBukti(null);
-            }
-        }
-    };
-
-    const hapusBukti = () => {
-        setData('bukti_transfer', null);
-        setPreviewBukti(null);
+        deteksiLokasiGps();
     };
 
     const copyRekening = (text: string) => {
@@ -165,6 +160,16 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
             <Navbar />
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 pb-24 md:pb-16">
+                {/* Banner Status GPS & Permintaan Izin Otomatis / Ketika Terputus */}
+                <GpsNotificationBanner
+                    isDisconnected={isGpsDisconnected}
+                    permissionState={gpsPermissionState}
+                    onRecheck={deteksiLokasiGps}
+                    isLoading={loadingGps}
+                    message={gpsStatusMsg}
+                    className="mb-6"
+                />
+
                 <div className="mb-8">
                     <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
                         Pemesanan Langsung
@@ -221,6 +226,7 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                                     allowPickLocation={true}
                                     onPilihTitik={(lat, lng) => {
                                         setData((prev) => ({ ...prev, latitude: lat, longitude: lng }));
+                                        simpanLokasiUser(lat, lng);
                                     }}
                                     markers={[
                                         {
@@ -301,9 +307,6 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                                                 className="text-[#2F6B4F] focus:ring-[#2F6B4F]"
                                             />
                                         </div>
-                                        <span className="text-xs text-stone-600">
-                                            Transfer ke rekening bank RW terdekat dan kirim bukti transfer.
-                                        </span>
                                     </label>
 
                                     {/* Bayar di Tempat (COD) */}
@@ -328,9 +331,6 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                                                 className="text-[#2F6B4F] focus:ring-[#2F6B4F]"
                                             />
                                         </div>
-                                        <span className="text-xs text-stone-600">
-                                            Bayar tunai kepada Admin RW saat mengambil lele di kolam.
-                                        </span>
                                     </label>
                                 </div>
                                 {errors.metode_pembayaran && (
@@ -404,67 +404,11 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                                             </div>
                                         </div>
 
-                                        {/* File Upload Bukti Transfer */}
-                                        <div className="space-y-2">
-                                            <label className="block text-xs font-bold text-[#17302B] uppercase tracking-wider">
-                                                Unggah Bukti Transfer (JPG, PNG, atau PDF max 2 MB)
-                                            </label>
-
-                                            {!data.bukti_transfer ? (
-                                                <div className="border-2 border-dashed border-stone-300 hover:border-[#2F6B4F] rounded-2xl p-4 text-center cursor-pointer transition-colors bg-white">
-                                                    <input
-                                                        type="file"
-                                                        id="bukti-upload"
-                                                        accept=".jpg,.jpeg,.png,.pdf"
-                                                        onChange={handleFileChange}
-                                                        className="hidden"
-                                                    />
-                                                    <label htmlFor="bukti-upload" className="cursor-pointer block">
-                                                        <Upload className="w-6 h-6 text-stone-400 mx-auto mb-1.5" />
-                                                        <div className="text-xs font-bold text-[#2F6B4F]">
-                                                            Pilih File Bukti Pembayaran
-                                                        </div>
-                                                        <div className="text-[11px] text-stone-500 mt-0.5">
-                                                            Maksimal file 2 MB (Bisa juga diunggah setelah checkout)
-                                                        </div>
-                                                    </label>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-stone-200 text-xs">
-                                                    <div className="flex items-center gap-2.5 truncate">
-                                                        <FileText className="w-5 h-5 text-[#2F6B4F] shrink-0" />
-                                                        <div className="truncate">
-                                                            <div className="font-bold text-[#17302B] truncate">
-                                                                {data.bukti_transfer.name}
-                                                            </div>
-                                                            <div className="text-[10px] text-stone-500">
-                                                                {Math.round(data.bukti_transfer.size / 1024)} KB
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={hapusBukti}
-                                                        className="p-1 rounded-full text-stone-400 hover:text-rose-600 transition-colors"
-                                                    >
-                                                        <X className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                            )}
-
-                                            {previewBukti && (
-                                                <div className="mt-2">
-                                                    <img
-                                                        src={previewBukti}
-                                                        alt="Pratinjau Bukti"
-                                                        className="max-h-48 rounded-xl border border-stone-200 object-contain mx-auto"
-                                                    />
-                                                </div>
-                                            )}
-
-                                            {errors.bukti_transfer && (
-                                                <p className="text-xs text-rose-600 font-semibold">{errors.bukti_transfer}</p>
-                                            )}
+                                        <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-start gap-2 leading-relaxed">
+                                            <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                                            <span>
+                                                Setelah membuat pesanan, Anda dapat mengunggah bukti transfer pada halaman detail pesanan.
+                                            </span>
                                         </div>
                                     </div>
                                 )}
@@ -477,7 +421,7 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                                             <span>Pembayaran Tunai di Lokasi (COD)</span>
                                         </div>
                                         <p>
-                                            Anda tidak perlu mentransfer atau mengunggah bukti pembayaran sekarang. Silakan siapkan uang pas sebesar <b>Rp {totalHarga.toLocaleString('id-ID')}</b> saat mengambil lele di kolam RW.
+                                            Silakan siapkan uang pas sebesar <b>Rp {totalHarga.toLocaleString('id-ID')}</b> saat mengambil lele di kolam RW.
                                         </p>
                                         <p className="text-[11px] text-emerald-700 italic">
                                             *Admin RW akan langsung mengonfirmasi pembayaran Anda begitu lele diserahkan.
@@ -577,7 +521,7 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                 )}
             </main>
 
-            <Footer />
+            <Footer className="hidden md:block" />
         </div>
     );
 }

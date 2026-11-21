@@ -16,7 +16,7 @@ enum PaymentStatus: string
     {
         return match ($this) {
             self::Pending => 'Menunggu Pembayaran',
-            self::MenungguKonfirmasi => 'Menunggu Konfirmasi Admin RW',
+            self::MenungguKonfirmasi => 'Menunggu Konfirmasi Penjual',
             self::Settlement => 'Lunas / Dikonfirmasi',
             self::Deny => 'Ditolak',
             self::Cancel => 'Dibatalkan',

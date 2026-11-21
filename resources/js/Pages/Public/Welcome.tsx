@@ -1,11 +1,14 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Head, Link } from '@inertiajs/react';
+import AOS from 'aos';
 import 'aos/dist/aos.css';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import CartDrawer from '@/Components/CartDrawer';
 import FlashMessage from '@/Components/FlashMessage';
 import PetaLeaflet from '@/Components/PetaLeaflet';
+import GpsNotificationBanner from '@/Components/GpsNotificationBanner';
+import { useUserLocation } from '@/Hooks/useUserLocation';
 import { Product, Rw } from '@/types';
 import {
     MapPin,
@@ -35,48 +38,46 @@ interface WelcomeProps {
 
 export default function Welcome({ products, stats, network_rws }: WelcomeProps) {
     const [bukaKeranjang, setBukaKeranjang] = useState(false);
-    const [lokasiDipilih, setLokasiDipilih] = useState<{ lat: number; lng: number } | null>(null);
     const [pesanLokasi, setPesanLokasi] = useState('');
     const [showAllRw, setShowAllRw] = useState(false);
 
     const daftarProduk = products.data || [];
     const daftarRw = network_rws.data || [];
 
-    // Deteksi lokasi user via GPS otomatis saat membuka sistem
-    const deteksiLokasiUser = () => {
-        if (!navigator.geolocation) {
-            setPesanLokasi('Browser tidak mendukung deteksi lokasi.');
-            return;
-        }
+    // Sistem pengecekan perizinan & deteksi GPS aktif secara otomatis
+    const {
+        location: lokasiDipilih,
+        hasRealGps,
+        isLoading: loadingLokasi,
+        isDisconnected,
+        permissionState,
+        statusMessage: statusGpsMessage,
+        requestLocation: deteksiLokasiUser,
+    } = useUserLocation();
 
-        navigator.geolocation.getCurrentPosition(
-            async (pos) => {
-                const lat = pos.coords.latitude;
-                const lng = pos.coords.longitude;
-                setLokasiDipilih({ lat, lng });
+    // Inisialisasi AOS & Ambil RW terdekat setiap kali koordinat GPS diperbarui
+    useEffect(() => {
+        AOS.refresh();
 
+        if (hasRealGps && lokasiDipilih) {
+            const fetchRw = async () => {
                 try {
-                    const res = await fetch(`/api/rw-terdekat?lat=${lat}&lon=${lng}`);
+                    const res = await fetch(
+                        `/api/rw-terdekat?lat=${lokasiDipilih.lat}&lon=${lokasiDipilih.lng}`
+                    );
                     const json = await res.json();
                     if (json.rw_terdekat && json.rw_terdekat.length > 0) {
                         setPesanLokasi(`Lokasi terdeteksi · ${json.rw_terdekat.length} kolam RW di sekitar Anda`);
                     } else {
-                        setPesanLokasi('Lokasi terdeteksi');
+                        setPesanLokasi('Lokasi GPS aktif');
                     }
                 } catch {
-                    setPesanLokasi('Lokasi terdeteksi');
+                    setPesanLokasi('Lokasi GPS aktif');
                 }
-            },
-            () => {
-                setPesanLokasi('Izin lokasi tidak diberikan. Menampilkan estimasi kolam terdekat.');
-            }
-        );
-    };
-
-    // Minta perizinan akses lokasi langsung saat user membuka halaman ini
-    useEffect(() => {
-        deteksiLokasiUser();
-    }, []);
+            };
+            fetchRw();
+        }
+    }, [lokasiDipilih, hasRealGps]);
 
     // Urutkan RW dari yang terdekat dengan lokasi pengguna
     const sortedRws = useMemo(() => {
@@ -152,12 +153,23 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
             <Navbar onBukaKeranjang={() => setBukaKeranjang((prev) => !prev)} />
             <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
 
+            {/* Banner Pengecekan GPS & Permintaan Akses jika Terputus / Belum Diizinkan */}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                <GpsNotificationBanner
+                    isDisconnected={isDisconnected}
+                    permissionState={permissionState}
+                    onRecheck={deteksiLokasiUser}
+                    isLoading={loadingLokasi}
+                    message={statusGpsMessage}
+                />
+            </div>
+
             {/* HERO SECTION */}
-            <section className="relative overflow-hidden pt-8 pb-16 md:pt-14 md:pb-24" data-aos="fade-up">
+            <section className="relative overflow-hidden pt-8 pb-16 md:pt-14 md:pb-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                         {/* Left Column */}
-                        <div className="lg:col-span-7 space-y-6" data-aos="fade-right">
+                        <div className="lg:col-span-7 space-y-6" data-aos="fade-right" data-aos-duration="900">
                             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-[#17302B]">
                                 Lele segar, <br />
                                 <span className="text-[#2F6B4F]">dekat dan pasti.</span>
@@ -209,7 +221,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                         </div>
 
                         {/* Right Column: Hero Visual Card (Hanya Menampilkan Total Kolam Terdaftar) */}
-                        <div className="lg:col-span-5 relative" data-aos="fade-left">
+                        <div className="lg:col-span-5 relative" data-aos="fade-left" data-aos-duration="900" data-aos-delay="100">
                             <div className="relative rounded-3xl p-8 sm:p-10 text-white shadow-2xl overflow-hidden min-h-[380px] sm:min-h-[420px] flex flex-col justify-end border border-[#17302B]/10 group">
                                 <div
                                     className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105"
@@ -239,9 +251,9 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
             </section>
 
             {/* SECTION 1: DAFTAR RW PENYEDIA LELE TERDEKAT */}
-            <section id="kolam-rw" className="py-14 sm:py-20 bg-white border-y border-[#17302B]/10">
+            <section id="kolam-rw" className="py-14 sm:py-20 bg-white border-y border-[#17302B]/10 overflow-hidden">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8 sm:mb-12">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8 sm:mb-12" data-aos="fade-up">
                         <div>
                             <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
                                 Jaringan Titik Pengambilan Terdekat
@@ -256,7 +268,10 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
 
                         {sortedRws.length > 3 && (
                             <button
-                                onClick={() => setShowAllRw((prev) => !prev)}
+                                onClick={() => {
+                                    setShowAllRw((prev) => !prev);
+                                    setTimeout(() => AOS.refresh(), 100);
+                                }}
                                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-[#17302B]/15 hover:border-[#2F6B4F] text-xs font-bold text-[#17302B] hover:text-[#2F6B4F] shadow-xs transition-all active:scale-95"
                             >
                                 <span>{showAllRw ? 'Tampilkan 3 Kolam Terdekat' : `Lihat Semua Kolam (${sortedRws.length} RW)`}</span>
@@ -267,10 +282,12 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
 
                     {/* Grid Kartu RW: Default 3 Card, atau semua saat "Lihat Semua Kolam" aktif */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {displayedRws.map((rw) => (
+                        {displayedRws.map((rw, idx) => (
                             <Link
                                 key={rw.id}
                                 href={route('rw.catalog', rw.id)}
+                                data-aos="fade-up"
+                                data-aos-delay={(idx % 3) * 100}
                                 className="p-6 rounded-3xl bg-[#F6F2EA]/60 hover:bg-white border border-[#17302B]/10 hover:border-[#2F6B4F] hover:shadow-xl transition-all flex flex-col justify-between group"
                             >
                                 <div>
@@ -326,9 +343,12 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
 
                     {/* Tombol Lihat Semua Kolam di Bawah Card jika belum diperluas */}
                     {sortedRws.length > 3 && !showAllRw && (
-                        <div className="text-center mt-8">
+                        <div className="text-center mt-8" data-aos="fade-up">
                             <button
-                                onClick={() => setShowAllRw(true)}
+                                onClick={() => {
+                                    setShowAllRw(true);
+                                    setTimeout(() => AOS.refresh(), 100);
+                                }}
                                 className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-white hover:bg-[#2F6B4F] text-[#17302B] hover:text-white border border-[#17302B]/15 hover:border-transparent font-extrabold text-sm shadow-md transition-all active:scale-95"
                             >
                                 <span>Lihat Semua Kolam ({sortedRws.length} RW Penyedia)</span>
@@ -340,9 +360,9 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
             </section>
 
             {/* DARI RW UNTUK RUMAHMU (3 STEPS) */}
-            <section id="cara-kerja" className="py-16 md:py-24 bg-[#F6F2EA]">
+            <section id="cara-kerja" className="py-16 md:py-24 bg-[#F6F2EA] overflow-hidden">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center max-w-2xl mx-auto mb-16">
+                    <div className="text-center max-w-2xl mx-auto mb-16" data-aos="fade-up">
                         <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
                             Alur Pemesanan Cerdas
                         </span>
@@ -356,7 +376,11 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         {/* Step 01 */}
-                        <div className="bg-white p-8 rounded-3xl border border-[#17302B]/10 shadow-sm relative space-y-4">
+                        <div
+                            data-aos="fade-up"
+                            data-aos-delay="100"
+                            className="bg-white p-8 rounded-3xl border border-[#17302B]/10 shadow-sm relative space-y-4"
+                        >
                             <span className="text-5xl font-black text-[#8DBF6A]">01</span>
                             <h3 className="text-xl font-black text-[#17302B]">Tentukan Lokasi</h3>
                             <p className="text-sm text-stone-600 leading-relaxed">
@@ -365,7 +389,11 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                         </div>
 
                         {/* Step 02 */}
-                        <div className="bg-white p-8 rounded-3xl border border-[#17302B]/10 shadow-sm relative space-y-4">
+                        <div
+                            data-aos="fade-up"
+                            data-aos-delay="200"
+                            className="bg-white p-8 rounded-3xl border border-[#17302B]/10 shadow-sm relative space-y-4"
+                        >
                             <span className="text-5xl font-black text-[#8DBF6A]">02</span>
                             <h3 className="text-xl font-black text-[#17302B]">Pilih Ikan Segar</h3>
                             <p className="text-sm text-stone-600 leading-relaxed">
@@ -374,7 +402,11 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                         </div>
 
                         {/* Step 03: Pembayaran Transfer atau COD */}
-                        <div className="bg-white p-8 rounded-3xl border border-[#17302B]/10 shadow-sm relative space-y-4">
+                        <div
+                            data-aos="fade-up"
+                            data-aos-delay="300"
+                            className="bg-white p-8 rounded-3xl border border-[#17302B]/10 shadow-sm relative space-y-4"
+                        >
                             <span className="text-5xl font-black text-[#8DBF6A]">03</span>
                             <h3 className="text-xl font-black text-[#17302B]">Pembayaran Transfer atau COD</h3>
                             <p className="text-sm text-stone-600 leading-relaxed">
@@ -386,11 +418,11 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
             </section>
 
             {/* JARINGAN LELEKITA (DARK GREEN SECTION WITH INTERACTIVE MAP) */}
-            <section id="jaringan-rw" className="py-16 md:py-24 bg-[#17302B] text-white">
+            <section id="jaringan-rw" className="py-16 md:py-24 bg-[#17302B] text-white overflow-hidden">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                         {/* Left Column */}
-                        <div className="lg:col-span-5 space-y-6">
+                        <div className="lg:col-span-5 space-y-6" data-aos="fade-right" data-aos-duration="900">
                             <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
                                 Jaringan RW Aktif
                             </span>
@@ -441,7 +473,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                         </div>
 
                         {/* Right Column: Leaflet Map */}
-                        <div className="lg:col-span-7">
+                        <div className="lg:col-span-7" data-aos="fade-left" data-aos-duration="900" data-aos-delay="100">
                             <div className="bg-white/10 backdrop-blur-md p-4 sm:p-6 rounded-3xl border border-white/20 shadow-2xl space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-white/80">
                                     <div className="flex items-center gap-2">
@@ -469,7 +501,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                 </div>
             </section>
 
-            <Footer />
+            <Footer showNavigation={false} />
         </div>
     );
 }

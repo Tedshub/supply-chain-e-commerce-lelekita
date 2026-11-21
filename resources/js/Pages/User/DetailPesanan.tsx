@@ -12,6 +12,7 @@ import {
     CreditCard,
     CheckCircle2,
     AlertCircle,
+    AlertTriangle,
     ArrowLeft,
     ShieldAlert,
     Banknote,
@@ -35,6 +36,8 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
 
     const [copiedRekening, setCopiedRekening] = useState(false);
     const [previewBuktiModal, setPreviewBuktiModal] = useState<string | null>(null);
+    const [showCancelModal, setShowCancelModal] = useState(false);
+    const [isCanceling, setIsCanceling] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         bukti_transfer: null as File | null,
@@ -58,10 +61,18 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
         });
     };
 
-    const handleBatalkan = () => {
-        if (confirm('Apakah Anda yakin ingin membatalkan pesanan ini? Stok yang direservasi akan dilepaskan kembali.')) {
-            router.post(route('user.orders.cancel', pesanan.id));
-        }
+    const handleConfirmBatalkan = () => {
+        setIsCanceling(true);
+        router.post(
+            route('user.orders.cancel', pesanan.id),
+            {},
+            {
+                onFinish: () => {
+                    setIsCanceling(false);
+                    setShowCancelModal(false);
+                },
+            }
+        );
     };
 
     // Siapkan marker peta
@@ -96,6 +107,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
     const isLunas = payment?.status.value === 'SETTLEMENT';
     const isMenungguKonfirmasi = payment?.status.value === 'MENUNGGU_KONFIRMASI';
     const isDitolak = payment?.status.value === 'DENY';
+    const isDibatalkan = pesanan.status.value === 'DIBATALKAN';
 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans">
@@ -131,12 +143,20 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                         ? 'bg-green-100 text-green-800 animate-pulse'
                                         : pesanan.status.value === 'DIBAYAR'
                                         ? 'bg-blue-100 text-blue-800'
+                                        : isDibatalkan
+                                        ? 'bg-rose-100 text-rose-800'
+                                        : isMenungguKonfirmasi && pesanan.status.value === 'MENUNGGU_PEMBAYARAN'
+                                        ? 'bg-amber-100 text-amber-800'
                                         : pesanan.status.value === 'MENUNGGU_PEMBAYARAN'
                                         ? 'bg-amber-100 text-amber-800'
                                         : 'bg-rose-100 text-rose-800'
                                 }`}
                             >
-                                {pesanan.status.label}
+                                {isDibatalkan
+                                    ? 'Dibatalkan'
+                                    : isMenungguKonfirmasi && pesanan.status.value === 'MENUNGGU_PEMBAYARAN'
+                                    ? 'Menunggu Konfirmasi Penjual'
+                                    : pesanan.status.label}
                             </span>
                         </div>
                         <p className="text-xs text-stone-500 mt-1 flex items-center gap-2">
@@ -146,10 +166,11 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        {pesanan.status.value === 'MENUNGGU_PEMBAYARAN' && !isLunas && (
+                        {pesanan.status.value === 'MENUNGGU_PEMBAYARAN' && !isLunas && !isDibatalkan && (
                             <button
-                                onClick={handleBatalkan}
-                                className="px-4 py-2.5 rounded-full border border-stone-300 hover:border-rose-400 text-stone-700 hover:text-rose-600 text-xs font-bold transition-colors"
+                                type="button"
+                                onClick={() => setShowCancelModal(true)}
+                                className="px-4 py-2.5 rounded-full border border-stone-300 hover:border-rose-400 text-stone-700 hover:text-rose-600 text-xs font-bold transition-colors shadow-xs"
                             >
                                 Batalkan Pesanan
                             </button>
@@ -166,9 +187,6 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                     <MapPin className="w-5 h-5 text-[#2F6B4F]" />
                                     <span>Titik Lokasi Pengambilan Lele</span>
                                 </h2>
-                                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#8DBF6A]/20 text-[#2F6B4F]">
-                                    {pesanan.allocations?.length || 0} Titik RW
-                                </span>
                             </div>
 
                             <p className="text-xs text-stone-600 leading-relaxed">
@@ -208,15 +226,6 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                                 <p className="text-xs text-stone-600 mt-1">
                                                     {alokasi.rw?.alamat}
                                                 </p>
-                                            </div>
-
-                                            <div className="text-right">
-                                                <span className="inline-block text-xs font-bold px-3 py-1 rounded-full bg-white text-[#17302B] shadow-xs">
-                                                    {alokasi.jumlah_kg} kg lele
-                                                </span>
-                                                <div className="text-[11px] text-stone-500 mt-1">
-                                                    ± {alokasi.jarak_km} km dari Anda
-                                                </div>
                                             </div>
                                         </div>
 
@@ -272,7 +281,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                 <div className="flex justify-between items-center text-sm">
                                     <span className="text-stone-600">Metode Bayar:</span>
                                     <span className="font-bold text-xs px-2.5 py-1 rounded-full bg-stone-100 text-stone-800">
-                                        {isCod ? 'Bayar di Tempat (COD)' : 'Transfer Bank RW'}
+                                        {isCod ? 'Bayar di Tempat (COD)' : 'Transfer Bank'}
                                     </span>
                                 </div>
 
@@ -305,7 +314,17 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                         {/* Card Pembayaran Khusus Transfer / COD */}
                         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#17302B]/10 shadow-sm space-y-4">
                             <h3 className="font-bold text-base text-[#17302B] flex items-center gap-2">
-                                {isCod ? (
+                                {isDibatalkan ? (
+                                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1.5 leading-relaxed">
+                                    <div className="font-bold flex items-center gap-1.5 text-rose-800">
+                                        <AlertCircle className="w-4 h-4" />
+                                        <span>Pesanan Telah Dibatalkan</span>
+                                    </div>
+                                    <p>
+                                        Pesanan ini telah dibatalkan. Reservasi stok lele segar telah dilepaskan kembali ke kolam RW.
+                                    </p>
+                                </div>
+                            ) : isCod ? (
                                     <>
                                         <Banknote className="w-5 h-5 text-[#2F6B4F]" />
                                         <span>Instruksi Bayar di Tempat (COD)</span>
@@ -313,12 +332,22 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                 ) : (
                                     <>
                                         <CreditCard className="w-5 h-5 text-[#2F6B4F]" />
-                                        <span>Instruksi Transfer Bank RW</span>
+                                        <span>Instruksi Transfer Bank</span>
                                     </>
                                 )}
                             </h3>
 
-                            {isCod ? (
+                            {isDibatalkan ? (
+                                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1.5 leading-relaxed">
+                                    <div className="font-bold flex items-center gap-1.5 text-rose-800">
+                                        <AlertCircle className="w-4 h-4" />
+                                        <span>Pesanan Telah Dibatalkan</span>
+                                    </div>
+                                    <p>
+                                        Pesanan ini telah dibatalkan. Reservasi stok lele segar telah dilepaskan kembali ke kolam RW.
+                                    </p>
+                                </div>
+                            ) : isCod ? (
                                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-2 leading-relaxed">
                                     <p className="font-bold">
                                         Anda memilih metode Bayar di Tempat (COD).
@@ -394,10 +423,10 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
                                             <div className="font-bold text-amber-800 flex items-center gap-1.5">
                                                 <Clock className="w-4 h-4" />
-                                                <span>Menunggu Verifikasi Admin RW</span>
+                                                <span>Menunggu Konfirmasi</span>
                                             </div>
                                             <p>
-                                                Bukti transfer Anda telah dikirim dan sedang diverifikasi oleh Admin RW. Harap menunggu konfirmasi.
+                                                Bukti transfer Anda telah dikirim dan sedang diverifikasi oleh penjual. Harap menunggu konfirmasi.
                                             </p>
                                         </div>
                                     )}
@@ -439,7 +468,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                     )}
 
                                     {/* Upload Bukti Form jika belum bayar atau jika ditolak */}
-                                    {(!isLunas) && (
+                                    {(!isLunas && !isDibatalkan) && (
                                         <form onSubmit={handleUploadBukti} className="space-y-3 pt-2">
                                             <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
                                                 {payment?.bukti_transfer_url
@@ -477,7 +506,82 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                 </div>
             </main>
 
-            <Footer />
+            {/* Modal Konfirmasi Pembatalan Pesanan */}
+            {showCancelModal && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17302B]/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="modal-cancel-title"
+                >
+                    {/* Backdrop click to close */}
+                    <div
+                        className="fixed inset-0"
+                        onClick={() => !isCanceling && setShowCancelModal(false)}
+                    />
+
+                    <div className="relative bg-[#F6F2EA] border border-[#17302B]/15 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl z-10 space-y-5 animate-in zoom-in-95 duration-200">
+                        {/* Close button */}
+                        <button
+                            type="button"
+                            onClick={() => !isCanceling && setShowCancelModal(false)}
+                            className="absolute top-5 right-5 p-2 rounded-full text-stone-400 hover:text-[#17302B] hover:bg-stone-200/60 transition-colors"
+                            disabled={isCanceling}
+                            aria-label="Tutup modal"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-2xl bg-[#EE7358]/15 border border-[#EE7358]/30 flex items-center justify-center shrink-0 text-[#EE7358]">
+                                <AlertTriangle className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <h3 id="modal-cancel-title" className="text-lg font-black text-[#17302B]">
+                                    Batalkan Pesanan?
+                                </h3>
+                                <p className="text-xs text-stone-500 font-medium">
+                                    Konfirmasi Pembatalan Transaksi
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="text-xs text-stone-600 bg-white p-4 rounded-2xl border border-stone-200/80 space-y-2 leading-relaxed">
+                            <p>
+                                Apakah Anda yakin ingin membatalkan pesanan <span className="font-bold text-[#17302B] font-mono">{pesanan.kode_pesanan}</span>?
+                            </p>
+                            <p className="text-stone-500 text-[11px]">
+                                Stok lele yang telah direservasi untuk Anda akan otomatis dikembalikan ke kolam RW terdekat dan status pesanan akan berubah menjadi <b className="text-rose-600">Dibatalkan</b>.
+                            </p>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-3 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowCancelModal(false)}
+                                disabled={isCanceling}
+                                className="px-5 py-2.5 rounded-full border border-stone-300 hover:border-stone-400 bg-white text-stone-700 text-xs font-bold transition-all shadow-xs disabled:opacity-50"
+                            >
+                                Kembali
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleConfirmBatalkan}
+                                disabled={isCanceling}
+                                className="px-5 py-2.5 rounded-full bg-[#EE7358] hover:bg-rose-600 text-white text-xs font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center gap-1.5"
+                            >
+                                {isCanceling ? (
+                                    <span>Membatalkan...</span>
+                                ) : (
+                                    <span>Ya, Batalkan Pesanan</span>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <Footer className="hidden md:block" />
         </div>
     );
 }

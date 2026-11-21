@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import FlashMessage from '@/Components/FlashMessage';
+import UserDropdown from '@/Components/UserDropdown';
 import {
     LayoutDashboard,
     Network,
@@ -183,12 +184,9 @@ export default function SuperadminLayout({ children }: PropsWithChildren) {
                                 lelekita<span className="text-[#EE7358]">.</span>
                             </span>
                         </Link>
-                        <div className="text-xs font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#EE7358]/10 text-[#EE7358]">
-                            Superadmin Pusat
-                        </div>
                     </div>
 
-                    {/* Kanan: Info Akun + Tombol Logout (Selalu berada di navigasi) */}
+                    {/* Kanan: Info Akun + Person Dropdown */}
                     <div className="flex items-center gap-2 sm:gap-4">
                         <div className="text-right">
                             <div className="text-xs sm:text-sm font-bold text-[#17302B] leading-tight truncate max-w-[120px] sm:max-w-[200px]">
@@ -199,16 +197,7 @@ export default function SuperadminLayout({ children }: PropsWithChildren) {
                             </div>
                         </div>
 
-                        <Link
-                            href={route('logout')}
-                            method="post"
-                            as="button"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:text-white hover:bg-rose-600 border border-rose-200 transition-colors"
-                            title="Keluar dari akun"
-                        >
-                            <LogOut className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Keluar</span>
-                        </Link>
+                        <UserDropdown />
                     </div>
                 </header>
 

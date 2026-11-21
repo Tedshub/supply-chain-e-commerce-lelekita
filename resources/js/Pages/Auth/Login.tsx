@@ -5,8 +5,9 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
+import { FormEventHandler, useEffect } from 'react';
 import { LogIn, KeyRound } from 'lucide-react';
+import AOS from 'aos';
 
 export default function Login({
     status,
@@ -20,6 +21,10 @@ export default function Login({
         password: '',
         remember: false as boolean,
     });
+
+    useEffect(() => {
+        AOS.refresh();
+    }, []);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -41,7 +46,7 @@ export default function Login({
         <GuestLayout>
             <Head title="Masuk - LeleKita" />
 
-            <div className="mb-6">
+            <div className="mb-6" data-aos="fade-up">
                 <div className="flex items-center gap-2 mb-1">
                     <LogIn className="w-5 h-5 text-[#2F6B4F]" />
                     <h1 className="text-xl font-black text-[#17302B]">Masuk ke Akun</h1>
@@ -52,12 +57,12 @@ export default function Login({
             </div>
 
             {status && (
-                <div className="mb-4 p-3 rounded-xl bg-[#8DBF6A]/20 border border-[#8DBF6A]/40 text-xs font-bold text-[#2F6B4F]">
+                <div className="mb-4 p-3 rounded-xl bg-[#8DBF6A]/20 border border-[#8DBF6A]/40 text-xs font-bold text-[#2F6B4F]" data-aos="fade-up">
                     {status}
                 </div>
             )}
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-4" data-aos="fade-up" data-aos-delay="100">
                 <div>
                     <InputLabel htmlFor="email" value="Alamat Email" />
                     <TextInput
@@ -125,7 +130,7 @@ export default function Login({
             </form>
 
             {/* Quick Demo Fill Helper */}
-            <div className="mt-6 pt-5 border-t border-[#17302B]/10">
+            <div className="mt-6 pt-5 border-t border-[#17302B]/10" data-aos="fade-up" data-aos-delay="150">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2.5">
                     <KeyRound className="w-3.5 h-3.5 text-[#2F6B4F]" />
                     <span>Akun Demo Cepat (Klik untuk Isi):</span>
@@ -159,7 +164,7 @@ export default function Login({
             </div>
 
             {/* Link to Register */}
-            <div className="mt-6 pt-4 border-t border-[#17302B]/10 text-center space-y-1.5 text-xs text-[#17302B]/70">
+            <div className="mt-6 pt-4 border-t border-[#17302B]/10 text-center space-y-1.5 text-xs text-[#17302B]/70" data-aos="fade-up" data-aos-delay="200">
                 <div>
                     Belum memiliki akun?{' '}
                     <Link
