@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers\User;
 
-use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckoutRequest;
 use App\Http\Resources\OrderResource;
 use App\Http\Resources\ProductResource;
+use App\Http\Resources\RwResource;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Rw;
 use App\Services\AlokasiStokService;
-use App\Services\MidtransService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,8 +23,7 @@ use Inertia\Response;
 class OrderController extends Controller
 {
     public function __construct(
-        protected AlokasiStokService $alokasiStokService,
-        protected MidtransService $midtransService
+        protected AlokasiStokService $alokasiStokService
     ) {}
 
     public function index(Request $request): Response
@@ -44,9 +45,11 @@ class OrderController extends Controller
         $user = $request->user();
 
         $daftarProduk = Product::where('is_active', true)->get();
+        $daftarRw = Rw::where('is_active', true)->get();
 
         return Inertia::render('User/Checkout', [
             'products' => ProductResource::collection($daftarProduk),
+            'rws' => RwResource::collection($daftarRw),
             'default_location' => [
                 'latitude' => $user->latitude ?? -6.2088,
                 'longitude' => $user->longitude ?? 106.8456,
@@ -80,11 +83,37 @@ class OrderController extends Controller
                 $validated['catatan'] ?? null
             );
 
-            // Generate Midtrans Snap Token
-            $this->midtransService->createSnapToken($orderBaru);
+            // Simpan file bukti transfer jika diunggah
+            $buktiPath = null;
+            if ($request->hasFile('bukti_transfer')) {
+                $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'public');
+            }
 
-            return redirect()->route('user.orders.show', $orderBaru->id)
-                ->with('success', "Pesanan {$orderBaru->kode_pesanan} berhasil dibuat! Silakan selesaikan pembayaran.");
+            $primaryRw = $orderBaru->allocations->first()?->rw_id;
+            $metode = $validated['metode_pembayaran'];
+
+            $statusPembayaran = PaymentStatus::Pending;
+            if ($metode === 'TRANSFER' && $buktiPath) {
+                $statusPembayaran = PaymentStatus::MenungguKonfirmasi;
+            }
+
+            Payment::create([
+                'order_id' => $orderBaru->id,
+                'rw_id' => $primaryRw,
+                'midtrans_order_id' => 'PAY-'.$orderBaru->kode_pesanan,
+                'metode' => $metode,
+                'bukti_transfer' => $buktiPath,
+                'gross_amount' => $orderBaru->total_harga,
+                'status' => $statusPembayaran,
+            ]);
+
+            $pesan = $metode === 'COD'
+                ? "Pesanan {$orderBaru->kode_pesanan} berhasil dibuat dengan metode Bayar di Tempat (COD)! Silakan siapkan uang pas saat pengambilan di kolam RW."
+                : ($buktiPath
+                    ? "Pesanan {$orderBaru->kode_pesanan} berhasil dibuat dan bukti transfer telah dikirim! Menunggu konfirmasi Admin RW."
+                    : "Pesanan {$orderBaru->kode_pesanan} berhasil dibuat! Silakan transfer dan unggah bukti pembayaran.");
+
+            return redirect()->route('user.orders.show', $orderBaru->id)->with('success', $pesan);
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -102,21 +131,54 @@ class OrderController extends Controller
             'allocations.pickupLogs.dariRw',
             'allocations.pickupLogs.keRw',
             'allocations.pickupLogs.dilakukanOleh',
-            'payment',
+            'payment.dikonfirmasiOleh',
         ]);
-
-        // Pastikan snap token tersedia jika masih menunggu pembayaran
-        if ($order->status === OrderStatus::MenungguPembayaran) {
-            if (! $order->payment || ! $order->payment->snap_token) {
-                $this->midtransService->createSnapToken($order);
-                $order->load('payment');
-            }
-        }
 
         return Inertia::render('User/DetailPesanan', [
             'order' => new OrderResource($order),
-            'midtrans_client_key' => config('midtrans.client_key'),
         ]);
+    }
+
+    public function uploadBukti(Request $request, Order $order): RedirectResponse
+    {
+        Gate::authorize('view', $order);
+
+        $request->validate([
+            'bukti_transfer' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+        ], [
+            'bukti_transfer.required' => 'Pilih file bukti pembayaran terlebih dahulu.',
+            'bukti_transfer.mimes' => 'Bukti pembayaran harus berformat JPG, JPEG, PNG, atau PDF.',
+            'bukti_transfer.max' => 'Ukuran file bukti pembayaran maksimal 2 MB.',
+        ]);
+
+        try {
+            $path = $request->file('bukti_transfer')->store('bukti_transfer', 'public');
+
+            $payment = $order->payment;
+            if (! $payment) {
+                $primaryRw = $order->allocations->first()?->rw_id;
+                $payment = Payment::create([
+                    'order_id' => $order->id,
+                    'rw_id' => $primaryRw,
+                    'midtrans_order_id' => 'PAY-'.$order->kode_pesanan,
+                    'metode' => 'TRANSFER',
+                    'gross_amount' => $order->total_harga,
+                    'status' => PaymentStatus::MenungguKonfirmasi,
+                    'bukti_transfer' => $path,
+                ]);
+            } else {
+                $payment->update([
+                    'metode' => 'TRANSFER',
+                    'bukti_transfer' => $path,
+                    'status' => PaymentStatus::MenungguKonfirmasi,
+                    'catatan_admin' => null,
+                ]);
+            }
+
+            return back()->with('success', 'Bukti pembayaran berhasil diunggah! Menunggu konfirmasi dari Admin RW.');
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function cancel(Request $request, Order $order): RedirectResponse

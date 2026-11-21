@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
+import { Lock } from 'lucide-react';
 
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -21,17 +22,21 @@ export default function ConfirmPassword() {
 
     return (
         <GuestLayout>
-            <Head title="Confirm Password" />
+            <Head title="Konfirmasi Kata Sandi - LeleKita" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                This is a secure area of the application. Please confirm your
-                password before continuing.
+            <div className="mb-6">
+                <div className="flex items-center gap-2 mb-1">
+                    <Lock className="w-5 h-5 text-[#2F6B4F]" />
+                    <h1 className="text-xl font-black text-[#17302B]">Konfirmasi Keamanan</h1>
+                </div>
+                <p className="text-xs text-[#17302B]/70">
+                    Ini adalah area terlindungi. Harap masukkan kata sandi Anda kembali sebelum melanjutkan.
+                </p>
             </div>
 
-            <form onSubmit={submit}>
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
-
+            <form onSubmit={submit} className="space-y-4">
+                <div>
+                    <InputLabel htmlFor="password" value="Kata Sandi Akun" />
                     <TextInput
                         id="password"
                         type="password"
@@ -39,15 +44,19 @@ export default function ConfirmPassword() {
                         value={data.password}
                         className="mt-1 block w-full"
                         isFocused={true}
+                        placeholder="••••••••"
                         onChange={(e) => setData('password', e.target.value)}
+                        required
                     />
-
-                    <InputError message={errors.password} className="mt-2" />
+                    <InputError message={errors.password} className="mt-1.5" />
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Confirm
+                <div className="pt-2">
+                    <PrimaryButton
+                        className="w-full !py-3 text-xs tracking-wider"
+                        disabled={processing}
+                    >
+                        {processing ? 'Memverifikasi...' : 'Konfirmasi Kata Sandi'}
                     </PrimaryButton>
                 </div>
             </form>

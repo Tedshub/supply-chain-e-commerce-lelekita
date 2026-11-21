@@ -24,6 +24,13 @@ class RwResource extends JsonResource
             'kontak' => $this->kontak,
             'jam_pengambilan' => $this->jam_pengambilan,
             'deskripsi' => $this->deskripsi,
+            'nama_bank' => $this->nama_bank,
+            'nomor_rekening' => $this->nomor_rekening,
+            'atas_nama_rekening' => $this->atas_nama_rekening,
+            'midtrans_merchant_id' => $this->midtrans_merchant_id,
+            'midtrans_client_key' => $this->midtrans_client_key,
+            'midtrans_server_key' => $this->midtrans_server_key,
+            'has_custom_midtrans' => ! empty($this->midtrans_server_key),
             'jarak_km' => isset($this->jarak_km) ? (float) $this->jarak_km : null,
             'stocks' => $this->whenLoaded('stocks', function () {
                 return $this->stocks->map(function ($stok) {

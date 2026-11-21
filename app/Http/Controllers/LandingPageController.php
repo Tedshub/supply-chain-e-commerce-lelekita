@@ -45,8 +45,10 @@ class LandingPageController extends Controller
             OrderStatus::Selesai,
         ])->count() + 1200; // Baseline ditambah angka transaksi riil
 
-        // Daftar RW aktif untuk peta jaringan
-        $daftarRw = Rw::where('is_active', true)->take(8)->get();
+        // Daftar RW aktif beserta relasi stok produk untuk katalog & peta
+        $daftarRw = Rw::where('is_active', true)
+            ->with(['stocks.product'])
+            ->get();
 
         return Inertia::render('Public/Welcome', [
             'products' => ProductResource::collection($daftarProduk),
@@ -56,6 +58,28 @@ class LandingPageController extends Controller
                 'total_keluarga' => $totalKeluargaTerlayani,
             ],
             'network_rws' => RwResource::collection($daftarRw),
+        ]);
+    }
+
+    /**
+     * Halaman terpisah khusus untuk detail katalog produk dari RW yang dipilih.
+     */
+    public function detailKatalogRw(Request $request, Rw $rw): Response
+    {
+        abort_if(! $rw->is_active, 404, 'Kolam RW saat ini sedang tidak aktif.');
+
+        $rw->loadMissing(['stocks.product']);
+
+        $daftarProduk = Product::where('is_active', true)->get();
+        $daftarRwLain = Rw::where('is_active', true)
+            ->where('id', '!=', $rw->id)
+            ->with(['stocks.product'])
+            ->get();
+
+        return Inertia::render('Public/DetailKatalogRW', [
+            'rw' => new RwResource($rw),
+            'products' => ProductResource::collection($daftarProduk),
+            'other_rws' => RwResource::collection($daftarRwLain),
         ]);
     }
 

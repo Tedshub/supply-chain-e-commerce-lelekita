@@ -1,179 +1,144 @@
-import ApplicationLogo from '@/Components/ApplicationLogo';
-import Dropdown from '@/Components/Dropdown';
-import NavLink from '@/Components/NavLink';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Link, usePage } from '@inertiajs/react';
-import { PropsWithChildren, ReactNode, useState } from 'react';
+import { PropsWithChildren, ReactNode } from 'react';
+import { Home, LayoutDashboard, LogOut, Package, User } from 'lucide-react';
+import { PageProps } from '@/types';
 
 export default function Authenticated({
     header,
     children,
 }: PropsWithChildren<{ header?: ReactNode }>) {
-    const user = usePage().props.auth.user;
+    const { auth } = usePage<PageProps>().props;
+    const user = auth.user;
 
-    const [showingNavigationDropdown, setShowingNavigationDropdown] =
-        useState(false);
+    const roleDashboardRoute =
+        user.role === 'admin'
+            ? route('admin.dashboard')
+            : user.role === 'superadmin'
+              ? route('superadmin.dashboard')
+              : route('user.orders.index');
+
+    const roleDashboardLabel =
+        user.role === 'admin'
+            ? 'Panel RW'
+            : user.role === 'superadmin'
+              ? 'Superadmin'
+              : 'Pesanan';
 
     return (
-        <div className="min-h-screen bg-gray-100">
-            <nav className="border-b border-gray-100 bg-white">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="flex h-16 justify-between">
-                        <div className="flex">
-                            <div className="flex shrink-0 items-center">
-                                <Link href="/">
-                                    <ApplicationLogo className="block h-9 w-auto fill-current text-gray-800" />
+        <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans flex flex-col">
+            {/* Top Navigation */}
+            <nav className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#17302B]/10">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex h-16 justify-between items-center">
+                        <div className="flex items-center gap-6">
+                            <Link href="/" className="flex items-center gap-1 group">
+                                <span className="font-extrabold text-xl sm:text-2xl tracking-tight text-[#17302B]">
+                                    lelekita<span className="text-[#EE7358]">.</span>
+                                </span>
+                            </Link>
+
+                            <div className="hidden sm:flex items-center gap-4 text-xs font-semibold">
+                                <Link
+                                    href={roleDashboardRoute}
+                                    className="px-3 py-1.5 rounded-lg bg-[#2F6B4F]/10 text-[#2F6B4F] hover:bg-[#2F6B4F]/20 transition-colors"
+                                >
+                                    {roleDashboardLabel}
+                                </Link>
+                                <Link
+                                    href="/"
+                                    className="text-stone-600 hover:text-[#17302B] transition-colors"
+                                >
+                                    Toko Publik
                                 </Link>
                             </div>
-
-                            <div className="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                                <NavLink
-                                    href={route('dashboard')}
-                                    active={route().current('dashboard')}
-                                >
-                                    Dashboard
-                                </NavLink>
-                            </div>
                         </div>
 
-                        <div className="hidden sm:ms-6 sm:flex sm:items-center">
-                            <div className="relative ms-3">
-                                <Dropdown>
-                                    <Dropdown.Trigger>
-                                        <span className="inline-flex rounded-md">
-                                            <button
-                                                type="button"
-                                                className="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none"
-                                            >
-                                                {user.name}
-
-                                                <svg
-                                                    className="-me-0.5 ms-2 h-4 w-4"
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    viewBox="0 0 20 20"
-                                                    fill="currentColor"
-                                                >
-                                                    <path
-                                                        fillRule="evenodd"
-                                                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                                        clipRule="evenodd"
-                                                    />
-                                                </svg>
-                                            </button>
-                                        </span>
-                                    </Dropdown.Trigger>
-
-                                    <Dropdown.Content>
-                                        <Dropdown.Link
-                                            href={route('profile.edit')}
-                                        >
-                                            Profile
-                                        </Dropdown.Link>
-                                        <Dropdown.Link
-                                            href={route('logout')}
-                                            method="post"
-                                            as="button"
-                                        >
-                                            Log Out
-                                        </Dropdown.Link>
-                                    </Dropdown.Content>
-                                </Dropdown>
+                        {/* User Account Info & Logout (Selalu berada di navigasi) */}
+                        <div className="flex items-center gap-3">
+                            <div className="text-right">
+                                <div className="text-xs sm:text-sm font-bold text-[#17302B] leading-tight truncate max-w-[120px] sm:max-w-[200px]">
+                                    {user.name}
+                                </div>
+                                <div className="text-[10px] text-stone-500 leading-tight hidden sm:block truncate">
+                                    {user.email}
+                                </div>
                             </div>
-                        </div>
 
-                        <div className="-me-2 flex items-center sm:hidden">
-                            <button
-                                onClick={() =>
-                                    setShowingNavigationDropdown(
-                                        (previousState) => !previousState,
-                                    )
-                                }
-                                className="inline-flex items-center justify-center rounded-md p-2 text-gray-400 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-500 focus:bg-gray-100 focus:text-gray-500 focus:outline-none"
-                            >
-                                <svg
-                                    className="h-6 w-6"
-                                    stroke="currentColor"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        className={
-                                            !showingNavigationDropdown
-                                                ? 'inline-flex'
-                                                : 'hidden'
-                                        }
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M4 6h16M4 12h16M4 18h16"
-                                    />
-                                    <path
-                                        className={
-                                            showingNavigationDropdown
-                                                ? 'inline-flex'
-                                                : 'hidden'
-                                        }
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div
-                    className={
-                        (showingNavigationDropdown ? 'block' : 'hidden') +
-                        ' sm:hidden'
-                    }
-                >
-                    <div className="space-y-1 pb-3 pt-2">
-                        <ResponsiveNavLink
-                            href={route('dashboard')}
-                            active={route().current('dashboard')}
-                        >
-                            Dashboard
-                        </ResponsiveNavLink>
-                    </div>
-
-                    <div className="border-t border-gray-200 pb-1 pt-4">
-                        <div className="px-4">
-                            <div className="text-base font-medium text-gray-800">
-                                {user.name}
-                            </div>
-                            <div className="text-sm font-medium text-gray-500">
-                                {user.email}
-                            </div>
-                        </div>
-
-                        <div className="mt-3 space-y-1">
-                            <ResponsiveNavLink href={route('profile.edit')}>
-                                Profile
-                            </ResponsiveNavLink>
-                            <ResponsiveNavLink
-                                method="post"
+                            <Link
                                 href={route('logout')}
+                                method="post"
                                 as="button"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:text-white hover:bg-rose-600 border border-rose-200 transition-colors"
+                                title="Keluar dari akun"
                             >
-                                Log Out
-                            </ResponsiveNavLink>
+                                <LogOut className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Keluar</span>
+                            </Link>
                         </div>
                     </div>
                 </div>
             </nav>
 
             {header && (
-                <header className="bg-white shadow">
-                    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+                <header className="bg-white/80 border-b border-[#17302B]/10 shadow-xs">
+                    <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
                         {header}
                     </div>
                 </header>
             )}
 
-            <main>{children}</main>
+            <main className="flex-1 pb-24 md:pb-12">{children}</main>
+
+            {/* Mobile App Style Bottom Navigation Tab Bar */}
+            <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-[#17302B]/10 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-2 py-1.5">
+                <div className="grid grid-cols-4 items-center justify-around max-w-md mx-auto">
+                    <Link
+                        href="/"
+                        className="flex flex-col items-center justify-center py-1 text-stone-500 hover:text-[#2F6B4F]"
+                    >
+                        <div className="p-1 rounded-full">
+                            <Home className="w-5 h-5" />
+                        </div>
+                        <span className="text-[10px] mt-0.5">Beranda</span>
+                    </Link>
+
+                    <Link
+                        href={roleDashboardRoute}
+                        className="flex flex-col items-center justify-center py-1 text-stone-500 hover:text-[#2F6B4F]"
+                    >
+                        <div className="p-1 rounded-full">
+                            {user.role === 'user' ? (
+                                <Package className="w-5 h-5" />
+                            ) : (
+                                <LayoutDashboard className="w-5 h-5" />
+                            )}
+                        </div>
+                        <span className="text-[10px] mt-0.5">{roleDashboardLabel}</span>
+                    </Link>
+
+                    <Link
+                        href={route('profile.edit')}
+                        className="flex flex-col items-center justify-center py-1 text-[#2F6B4F] font-bold"
+                    >
+                        <div className="p-1 rounded-full bg-[#2F6B4F]/10">
+                            <User className="w-5 h-5" />
+                        </div>
+                        <span className="text-[10px] mt-0.5">Profil</span>
+                    </Link>
+
+                    <Link
+                        href={route('logout')}
+                        method="post"
+                        as="button"
+                        className="flex flex-col items-center justify-center py-1 text-rose-500 hover:text-rose-700"
+                    >
+                        <div className="p-1 rounded-full">
+                            <LogOut className="w-5 h-5" />
+                        </div>
+                        <span className="text-[10px] mt-0.5">Keluar</span>
+                    </Link>
+                </div>
+            </nav>
         </div>
     );
 }

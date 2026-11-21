@@ -102,7 +102,9 @@ export default function ProdukIndex({ products }: ProductIndexProps) {
                         >
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-3xl">🐟</span>
+                                    <div className="w-9 h-9 rounded-xl bg-[#F6F2EA] p-1.5 flex items-center justify-center border border-[#17302B]/10">
+                                        <img src="/icon_lele.png" alt="Produk" className="w-full h-full object-contain" />
+                                    </div>
                                     {p.label && (
                                         <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EE7358] text-white">
                                             {p.label}

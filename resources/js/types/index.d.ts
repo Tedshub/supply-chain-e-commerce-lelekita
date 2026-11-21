@@ -31,6 +31,13 @@ export interface Rw {
     kontak: string;
     jam_pengambilan: string;
     deskripsi?: string | null;
+    nama_bank?: string | null;
+    nomor_rekening?: string | null;
+    atas_nama_rekening?: string | null;
+    midtrans_merchant_id?: string | null;
+    midtrans_client_key?: string | null;
+    midtrans_server_key?: string | null;
+    has_custom_midtrans?: boolean;
     jarak_km?: number | null;
     stocks?: Array<{
         id: number;
@@ -72,9 +79,46 @@ export interface StockOpname {
     tanggal?: string | null;
 }
 
+export interface Payment {
+    id: number;
+    midtrans_order_id?: string;
+    snap_token?: string | null;
+    metode?: string | null;
+    bukti_transfer?: string | null;
+    bukti_transfer_url?: string | null;
+    catatan_admin?: string | null;
+    status: {
+        value: string;
+        label: string;
+    };
+    paid_at?: string | null;
+    dikonfirmasi_pada?: string | null;
+    dikonfirmasi_oleh?: string | null;
+}
+
 export interface OrderAllocation {
     id: number;
     order_id: number;
+    order?: {
+        id: number;
+        kode_pesanan: string;
+        total_harga: number;
+        total_harga_format: string;
+        catatan?: string | null;
+        created_at?: string | null;
+        status: {
+            value: string;
+            label: string;
+            badge_color: string;
+        };
+        user?: {
+            id: number;
+            name: string;
+            email: string;
+            no_hp?: string | null;
+        } | null;
+        payment?: Payment | null;
+    } | null;
     order_item_id: number;
     product?: {
         id: number;
@@ -89,6 +133,9 @@ export interface OrderAllocation {
         jam_pengambilan: string;
         latitude: number;
         longitude: number;
+        nama_bank?: string | null;
+        nomor_rekening?: string | null;
+        atas_nama_rekening?: string | null;
     } | null;
     dialihkan_dari_rw?: {
         id: number;
@@ -148,17 +195,14 @@ export interface Order {
     created_at: string;
     items: OrderItem[];
     allocations?: OrderAllocation[];
-    payment?: {
+    rw_bank?: {
         id: number;
-        midtrans_order_id: string;
-        snap_token?: string | null;
-        metode?: string | null;
-        status: {
-            value: string;
-            label: string;
-        };
-        paid_at?: string | null;
+        nama: string;
+        nama_bank: string | null;
+        nomor_rekening: string | null;
+        atas_nama_rekening: string | null;
     } | null;
+    payment?: Payment | null;
 }
 
 export type PageProps<

@@ -8,6 +8,9 @@ interface PaymentData {
     order_id: number;
     kode_pesanan: string | null;
     customer_name: string | null;
+    rw_id?: number | null;
+    rw_nama?: string | null;
+    rw_bank?: string | null;
     midtrans_order_id: string;
     gross_amount: number;
     gross_amount_format: string;
@@ -105,6 +108,7 @@ export default function PembayaranIndex({ payments, filters }: PembayaranIndexPr
                                 <tr>
                                     <th className="p-4">Midtrans Order ID</th>
                                     <th className="p-4">Pesanan / Pembeli</th>
+                                    <th className="p-4">Penerima (RW)</th>
                                     <th className="p-4">Nominal</th>
                                     <th className="p-4">Metode</th>
                                     <th className="p-4">Status Midtrans</th>
@@ -121,6 +125,16 @@ export default function PembayaranIndex({ payments, filters }: PembayaranIndexPr
                                         <td className="p-4">
                                             <div className="font-semibold text-stone-800">{p.kode_pesanan}</div>
                                             <div className="text-[11px] text-stone-500">{p.customer_name}</div>
+                                        </td>
+                                        <td className="p-4">
+                                            <span className="font-bold text-[#17302B] px-2 py-0.5 rounded-md bg-[#2F6B4F]/10 text-[11px] inline-block">
+                                                {p.rw_nama || 'Kas Pusat Kelurahan'}
+                                            </span>
+                                            {p.rw_bank && (
+                                                <div className="text-[10px] text-stone-500 mt-1 truncate max-w-[180px]" title={p.rw_bank}>
+                                                    {p.rw_bank}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="p-4 font-black text-[#2F6B4F]">
                                             {p.gross_amount_format}

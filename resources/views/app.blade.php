@@ -6,6 +6,11 @@
 
         <title inertia>LeleKita — Lele Segar Dekat dan Pasti</title>
 
+        <!-- Favicon -->
+        <link rel="icon" type="image/png" href="/icon_lele.png">
+        <link rel="shortcut icon" type="image/png" href="/icon_lele.png">
+        <link rel="apple-touch-icon" href="/icon_lele.png">
+
         <!-- Google Fonts: DM Sans -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,9 +18,6 @@
 
         <!-- Leaflet CSS -->
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-
-        <!-- Midtrans Snap JS (Sandbox) -->
-        <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ config('midtrans.client_key') }}"></script>
 
         <!-- Scripts -->
         @routes

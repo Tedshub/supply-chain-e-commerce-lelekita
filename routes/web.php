@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes
 Route::get('/', [LandingPageController::class, 'index'])->name('home');
+Route::get('/kolam/{rw}', [LandingPageController::class, 'detailKatalogRw'])->name('rw.catalog');
 Route::get('/api/rw-terdekat', [LandingPageController::class, 'cekRwTerdekat'])->name('api.rw_terdekat');
 
 // Webhook Midtrans (No auth & excluded from CSRF)
@@ -54,6 +55,7 @@ Route::middleware(['auth', 'role:user'])->group(function () {
     Route::post('/checkout', [UserOrderController::class, 'store'])->name('user.checkout.store');
     Route::get('/pesanan', [UserOrderController::class, 'index'])->name('user.orders.index');
     Route::get('/pesanan/{order}', [UserOrderController::class, 'show'])->name('user.orders.show');
+    Route::post('/pesanan/{order}/upload-bukti', [UserOrderController::class, 'uploadBukti'])->name('user.orders.upload_bukti');
     Route::post('/pesanan/{order}/batal', [UserOrderController::class, 'cancel'])->name('user.orders.cancel');
 });
 
@@ -61,6 +63,8 @@ Route::middleware(['auth', 'role:user'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('orders.index');
+    Route::post('/alokasi/{alokasi}/konfirmasi-pembayaran', [AdminOrderController::class, 'konfirmasiPembayaran'])->name('allocations.confirm_payment');
+    Route::post('/alokasi/{alokasi}/tolak-pembayaran', [AdminOrderController::class, 'tolakPembayaran'])->name('allocations.reject_payment');
     Route::post('/alokasi/{alokasi}/siap-diambil', [AdminOrderController::class, 'tandaiSiapDiambil'])->name('allocations.ready');
     Route::post('/alokasi/{alokasi}/selesai', [AdminOrderController::class, 'selesaikanPengambilan'])->name('allocations.complete');
     Route::post('/alokasi/{alokasi}/geser', [AdminOrderController::class, 'geser'])->name('allocations.shift');

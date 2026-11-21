@@ -19,6 +19,12 @@ class Rw extends Model
         'kontak',
         'jam_pengambilan',
         'deskripsi',
+        'nama_bank',
+        'nomor_rekening',
+        'atas_nama_rekening',
+        'midtrans_merchant_id',
+        'midtrans_client_key',
+        'midtrans_server_key',
     ];
 
     protected function casts(): array
@@ -53,6 +59,11 @@ class Rw extends Model
     public function allocations(): HasMany
     {
         return $this->hasMany(OrderAllocation::class, 'rw_id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'rw_id');
     }
 
     public function getStokTersedia(int $productId): float

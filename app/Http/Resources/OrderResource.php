@@ -14,6 +14,8 @@ class OrderResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $primaryRw = $this->allocations->first()?->rw;
+
         return [
             'id' => $this->id,
             'kode_pesanan' => $this->kode_pesanan,
@@ -50,16 +52,27 @@ class OrderResource extends JsonResource
                 ];
             }),
             'allocations' => OrderAllocationResource::collection($this->whenLoaded('allocations')),
+            'rw_bank' => $primaryRw ? [
+                'id' => $primaryRw->id,
+                'nama' => $primaryRw->nama,
+                'nama_bank' => $primaryRw->nama_bank,
+                'nomor_rekening' => $primaryRw->nomor_rekening,
+                'atas_nama_rekening' => $primaryRw->atas_nama_rekening,
+            ] : null,
             'payment' => $this->payment ? [
                 'id' => $this->payment->id,
                 'midtrans_order_id' => $this->payment->midtrans_order_id,
-                'snap_token' => $this->payment->snap_token,
                 'metode' => $this->payment->metode,
+                'bukti_transfer' => $this->payment->bukti_transfer,
+                'bukti_transfer_url' => $this->payment->bukti_transfer ? asset('storage/'.$this->payment->bukti_transfer) : null,
+                'catatan_admin' => $this->payment->catatan_admin,
                 'status' => [
                     'value' => $this->payment->status->value,
                     'label' => $this->payment->status->label(),
                 ],
                 'paid_at' => $this->payment->paid_at ? $this->payment->paid_at->format('d M Y H:i') : null,
+                'dikonfirmasi_pada' => $this->payment->dikonfirmasi_pada ? $this->payment->dikonfirmasi_pada->format('d M Y H:i') : null,
+                'dikonfirmasi_oleh' => $this->payment->dikonfirmasiOleh?->name,
             ] : null,
         ];
     }

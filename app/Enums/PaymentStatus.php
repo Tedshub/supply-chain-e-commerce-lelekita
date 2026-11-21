@@ -5,6 +5,7 @@ namespace App\Enums;
 enum PaymentStatus: string
 {
     case Pending = 'PENDING';
+    case MenungguKonfirmasi = 'MENUNGGU_KONFIRMASI';
     case Settlement = 'SETTLEMENT';
     case Deny = 'DENY';
     case Cancel = 'CANCEL';
@@ -15,8 +16,9 @@ enum PaymentStatus: string
     {
         return match ($this) {
             self::Pending => 'Menunggu Pembayaran',
-            self::Settlement => 'Berhasil (Settlement)',
-            self::Deny => 'Ditolak (Deny)',
+            self::MenungguKonfirmasi => 'Menunggu Konfirmasi Admin RW',
+            self::Settlement => 'Lunas / Dikonfirmasi',
+            self::Deny => 'Ditolak',
             self::Cancel => 'Dibatalkan',
             self::Expire => 'Kedaluwarsa',
             self::Refund => 'Dikembalikan (Refund)',

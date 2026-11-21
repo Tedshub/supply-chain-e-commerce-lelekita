@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GeserLokasiRequest;
 use App\Http\Resources\OrderAllocationResource;
 use App\Http\Resources\RwResource;
 use App\Models\OrderAllocation;
+use App\Models\Payment;
 use App\Models\Rw;
 use App\Services\PengalihanLokasiService;
 use Exception;
@@ -30,6 +32,7 @@ class OrderController extends Controller
         $query = OrderAllocation::where('rw_id', $rwId)
             ->with([
                 'order.user',
+                'order.payment.dikonfirmasiOleh',
                 'orderItem.product',
                 'rw',
                 'dialihkanDariRw',
@@ -55,6 +58,68 @@ class OrderController extends Controller
             'rw_tujuan_list' => RwResource::collection($daftarRwTujuan),
             'filter_status' => $request->query('status', ''),
         ]);
+    }
+
+    public function konfirmasiPembayaran(Request $request, OrderAllocation $alokasi): RedirectResponse
+    {
+        Gate::authorize('updateStatus', $alokasi);
+
+        try {
+            $order = $alokasi->order;
+            $payment = $order->payment;
+
+            if (! $payment) {
+                Payment::create([
+                    'order_id' => $order->id,
+                    'rw_id' => $alokasi->rw_id,
+                    'midtrans_order_id' => 'PAY-'.$order->kode_pesanan,
+                    'metode' => 'COD',
+                    'gross_amount' => $order->total_harga,
+                    'status' => PaymentStatus::Settlement,
+                    'paid_at' => now(),
+                    'dikonfirmasi_oleh' => $request->user()->id,
+                    'dikonfirmasi_pada' => now(),
+                ]);
+            } else {
+                $payment->update([
+                    'status' => PaymentStatus::Settlement,
+                    'paid_at' => now(),
+                    'dikonfirmasi_oleh' => $request->user()->id,
+                    'dikonfirmasi_pada' => now(),
+                ]);
+            }
+
+            $order->markAsDibayar();
+
+            return back()->with('success', "Pembayaran untuk pesanan {$order->kode_pesanan} berhasil dikonfirmasi lunas.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function tolakPembayaran(Request $request, OrderAllocation $alokasi): RedirectResponse
+    {
+        Gate::authorize('updateStatus', $alokasi);
+
+        $request->validate([
+            'catatan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $order = $alokasi->order;
+            $payment = $order->payment;
+
+            if ($payment) {
+                $payment->update([
+                    'status' => PaymentStatus::Deny,
+                    'catatan_admin' => $request->input('catatan', 'Bukti transfer tidak valid atau belum masuk ke rekening.'),
+                ]);
+            }
+
+            return back()->with('success', "Bukti pembayaran pesanan {$order->kode_pesanan} ditolak. Pembeli dapat mengunggah bukti baru.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function tandaiSiapDiambil(Request $request, OrderAllocation $alokasi): RedirectResponse

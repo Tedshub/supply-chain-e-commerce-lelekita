@@ -22,7 +22,7 @@ export default function Pesanan({ orders }: PesananProps) {
             <FlashMessage />
             <Navbar />
 
-            <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+            <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 pb-24 md:pb-16">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
                     <div>
                         <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
@@ -35,7 +35,7 @@ export default function Pesanan({ orders }: PesananProps) {
                     </div>
 
                     <a
-                        href="/#produk-segar"
+                        href="/#kolam-rw"
                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-bold shadow-sm transition-all"
                     >
                         <ShoppingBag className="w-4 h-4" />
@@ -51,7 +51,7 @@ export default function Pesanan({ orders }: PesananProps) {
                             Anda belum pernah melakukan pemesanan lele segar.
                         </p>
                         <a
-                            href="/#produk-segar"
+                            href="/#kolam-rw"
                             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2F6B4F] hover:bg-[#17302B] text-white font-bold text-sm shadow-md transition-all"
                         >
                             <span>Mulai Belanja</span>

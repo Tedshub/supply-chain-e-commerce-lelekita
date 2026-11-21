@@ -25,6 +25,12 @@ class UpdateRwProfileRequest extends FormRequest
             'kontak' => ['required', 'string', 'max:50'],
             'jam_pengambilan' => ['required', 'string', 'max:100'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
+            'nama_bank' => ['nullable', 'string', 'max:50'],
+            'nomor_rekening' => ['nullable', 'string', 'max:50'],
+            'atas_nama_rekening' => ['nullable', 'string', 'max:100'],
+            'midtrans_merchant_id' => ['nullable', 'string', 'max:100'],
+            'midtrans_client_key' => ['nullable', 'string', 'max:255'],
+            'midtrans_server_key' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

@@ -17,6 +17,38 @@ class OrderAllocationResource extends JsonResource
         return [
             'id' => $this->id,
             'order_id' => $this->order_id,
+            'order' => $this->order ? [
+                'id' => $this->order->id,
+                'kode_pesanan' => $this->order->kode_pesanan,
+                'total_harga' => (int) $this->order->total_harga,
+                'total_harga_format' => 'Rp '.number_format($this->order->total_harga, 0, ',', '.'),
+                'catatan' => $this->order->catatan,
+                'created_at' => $this->order->created_at ? $this->order->created_at->format('d M Y H:i') : null,
+                'status' => [
+                    'value' => $this->order->status->value,
+                    'label' => $this->order->status->label(),
+                    'badge_color' => $this->order->status->badgeColor(),
+                ],
+                'user' => $this->order->user ? [
+                    'id' => $this->order->user->id,
+                    'name' => $this->order->user->name,
+                    'no_hp' => $this->order->user->no_hp,
+                    'email' => $this->order->user->email,
+                ] : null,
+                'payment' => $this->order->payment ? [
+                    'id' => $this->order->payment->id,
+                    'metode' => $this->order->payment->metode,
+                    'bukti_transfer_url' => $this->order->payment->bukti_transfer ? asset('storage/'.$this->order->payment->bukti_transfer) : null,
+                    'catatan_admin' => $this->order->payment->catatan_admin,
+                    'status' => [
+                        'value' => $this->order->payment->status->value,
+                        'label' => $this->order->payment->status->label(),
+                    ],
+                    'paid_at' => $this->order->payment->paid_at ? $this->order->payment->paid_at->format('d M Y H:i') : null,
+                    'dikonfirmasi_pada' => $this->order->payment->dikonfirmasi_pada ? $this->order->payment->dikonfirmasi_pada->format('d M Y H:i') : null,
+                    'dikonfirmasi_oleh' => $this->order->payment->dikonfirmasiOleh?->name,
+                ] : null,
+            ] : null,
             'order_item_id' => $this->order_item_id,
             'product' => $this->orderItem && $this->orderItem->product ? [
                 'id' => $this->orderItem->product->id,

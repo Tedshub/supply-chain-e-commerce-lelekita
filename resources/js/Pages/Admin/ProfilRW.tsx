@@ -2,7 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import PetaLeaflet from '@/Components/PetaLeaflet';
 import { Rw } from '@/types';
-import { MapPin, Navigation, Clock, Phone, Building } from 'lucide-react';
+import { MapPin, Navigation, Building2, CreditCard } from 'lucide-react';
 
 interface ProfilRWProps {
     rw: { data: Rw };
@@ -19,6 +19,9 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
         kontak: dataRw.kontak || '',
         jam_pengambilan: dataRw.jam_pengambilan || '08:00 - 17:00 WIB',
         deskripsi: dataRw.deskripsi || '',
+        nama_bank: dataRw.nama_bank || '',
+        nomor_rekening: dataRw.nomor_rekening || '',
+        atas_nama_rekening: dataRw.atas_nama_rekening || '',
     });
 
     const deteksiLokasi = () => {
@@ -52,7 +55,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                         Profil & Titik Lokasi {dataRw.nama}
                     </h1>
                     <p className="text-sm text-stone-600 mt-1">
-                        Pastikan titik latitude dan longitude akurat agar pembeli dalam radius terdekat dapat menemukan kolam lele Anda dengan presisi.
+                        Kelola data titik lokasi kolam bioflok dan informasi rekening bank RW Anda untuk menerima transfer pembayaran pembeli.
                     </p>
                 </div>
 
@@ -123,7 +126,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                         <div className="flex items-center justify-between">
                             <label className="text-xs font-bold uppercase tracking-wider text-[#2F6B4F] flex items-center gap-1.5">
                                 <MapPin className="w-4 h-4" />
-                                <span>Pilih Titik Kolam di Peta Leaflet</span>
+                                <span>Pilih Titik Kolam di Peta Satelit</span>
                             </label>
                             <button
                                 type="button"
@@ -137,6 +140,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
 
                         <PetaLeaflet
                             center={[data.latitude, data.longitude]}
+                            zoom={17}
                             allowPickLocation={true}
                             onPilihTitik={(lat, lng) => {
                                 setData((prev) => ({ ...prev, latitude: lat, longitude: lng }));
@@ -151,7 +155,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                                     isUser: false,
                                 },
                             ]}
-                            className="h-72 w-full rounded-2xl border border-stone-200"
+                            className="h-80 sm:h-96 w-full rounded-2xl border border-stone-200"
                         />
 
                         <div className="grid grid-cols-2 gap-4">
@@ -183,6 +187,69 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                                     required
                                 />
                                 {errors.longitude && <p className="text-xs text-rose-600">{errors.longitude}</p>}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Rekening Bank Mandiri RW */}
+                    <div className="space-y-4 pt-6 border-t border-stone-100">
+                        <div className="flex items-start justify-between gap-4">
+                            <div>
+                                <h3 className="text-sm font-bold text-[#17302B] flex items-center gap-2">
+                                    <CreditCard className="w-4 h-4 text-[#2F6B4F]" />
+                                    <span>Informasi Rekening Bank RW (Untuk Transfer Pembeli)</span>
+                                </h3>
+                                <p className="text-xs text-stone-500 mt-0.5">
+                                    Informasi rekening ini akan ditampilkan kepada pembeli saat checkout sehingga pembeli dapat mentransfer pembayaran langsung ke rekening RW Anda.
+                                </p>
+                            </div>
+                            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                                Rekening RW
+                            </span>
+                        </div>
+
+                        {/* Input Rekening Bank */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-stone-50 p-5 rounded-2xl border border-stone-200/70">
+                            <div>
+                                <label className="block text-[11px] font-bold text-stone-700 uppercase">
+                                    Nama Bank
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.nama_bank}
+                                    onChange={(e) => setData('nama_bank', e.target.value)}
+                                    placeholder="Contoh: BCA, BRI, Bank Jateng, Mandiri"
+                                    className="w-full mt-1 rounded-xl border-stone-200 text-xs font-semibold focus:border-[#2F6B4F] focus:ring-[#2F6B4F]"
+                                />
+                                {errors.nama_bank && <p className="text-xs text-rose-600 mt-1">{errors.nama_bank}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-stone-700 uppercase">
+                                    Nomor Rekening
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.nomor_rekening}
+                                    onChange={(e) => setData('nomor_rekening', e.target.value)}
+                                    placeholder="Nomor rekening bank"
+                                    className="w-full mt-1 rounded-xl border-stone-200 text-xs font-mono font-semibold focus:border-[#2F6B4F] focus:ring-[#2F6B4F]"
+                                />
+                                {errors.nomor_rekening && <p className="text-xs text-rose-600 mt-1">{errors.nomor_rekening}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-[11px] font-bold text-stone-700 uppercase">
+                                    Atas Nama Rekening
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.atas_nama_rekening}
+                                    onChange={(e) => setData('atas_nama_rekening', e.target.value)}
+                                    placeholder="Nama pemilik rekening"
+                                    className="w-full mt-1 rounded-xl border-stone-200 text-xs font-semibold focus:border-[#2F6B4F] focus:ring-[#2F6B4F]"
+                                />
+                                {errors.atas_nama_rekening && <p className="text-xs text-rose-600 mt-1">{errors.atas_nama_rekening}</p>}
                             </div>
                         </div>
                     </div>

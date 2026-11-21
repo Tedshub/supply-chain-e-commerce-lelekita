@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
@@ -13,53 +13,47 @@ import {
     CheckCircle2,
     AlertCircle,
     ArrowLeft,
-    RefreshCw,
     ShieldAlert,
+    Banknote,
+    Upload,
+    FileText,
+    Copy,
+    Check,
+    ExternalLink,
+    X,
 } from 'lucide-react';
 import { useState } from 'react';
 
-declare global {
-    interface Window {
-        snap: any;
-    }
-}
-
 interface DetailPesananProps {
     order: { data: Order };
-    midtrans_client_key: string;
 }
 
 export default function DetailPesanan({ order }: DetailPesananProps) {
     const pesanan = order.data;
-    const [loadingBayar, setLoadingBayar] = useState(false);
+    const payment = pesanan.payment;
+    const rwBank = pesanan.rw_bank;
 
-    const handleBayarMidtrans = () => {
-        if (!pesanan.payment?.snap_token) {
-            alert('Token pembayaran belum siap. Silakan muat ulang halaman.');
-            return;
-        }
+    const [copiedRekening, setCopiedRekening] = useState(false);
+    const [previewBuktiModal, setPreviewBuktiModal] = useState<string | null>(null);
 
-        if (typeof window.snap === 'undefined') {
-            alert('Midtrans Snap SDK sedang dimuat. Silakan tunggu beberapa detik dan coba lagi.');
-            return;
-        }
+    const { data, setData, post, processing, errors, reset } = useForm({
+        bukti_transfer: null as File | null,
+    });
 
-        setLoadingBayar(true);
-        window.snap.pay(pesanan.payment.snap_token, {
-            onSuccess: function (result: any) {
-                setLoadingBayar(false);
-                router.reload();
-            },
-            onPending: function (result: any) {
-                setLoadingBayar(false);
-                router.reload();
-            },
-            onError: function (result: any) {
-                setLoadingBayar(false);
-                router.reload();
-            },
-            onClose: function () {
-                setLoadingBayar(false);
+    const copyRekening = (text: string) => {
+        navigator.clipboard.writeText(text);
+        setCopiedRekening(true);
+        setTimeout(() => setCopiedRekening(false), 2000);
+    };
+
+    const handleUploadBukti = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!data.bukti_transfer) return;
+
+        post(route('user.orders.upload_bukti', pesanan.id), {
+            forceFormData: true,
+            onSuccess: () => {
+                reset();
             },
         });
     };
@@ -93,7 +87,15 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
         });
     }
 
-    const isMenungguPembayaran = pesanan.status.value === 'MENUNGGU_PEMBAYARAN';
+    const isMenungguPembayaran =
+        pesanan.status.value === 'MENUNGGU_PEMBAYARAN' &&
+        (!payment || payment.status.value === 'PENDING' || payment.status.value === 'MENUNGGU_KONFIRMASI');
+
+    const isTransfer = !payment?.metode || payment.metode === 'TRANSFER';
+    const isCod = payment?.metode === 'COD';
+    const isLunas = payment?.status.value === 'SETTLEMENT';
+    const isMenungguKonfirmasi = payment?.status.value === 'MENUNGGU_KONFIRMASI';
+    const isDitolak = payment?.status.value === 'DENY';
 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans">
@@ -102,7 +104,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
             <FlashMessage />
             <Navbar />
 
-            <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+            <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 pb-24 md:pb-16">
                 {/* Back button */}
                 <div className="mb-6">
                     <Link
@@ -144,29 +146,19 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        {isMenungguPembayaran && (
-                            <>
-                                <button
-                                    onClick={handleBatalkan}
-                                    className="px-4 py-2.5 rounded-full border border-stone-300 hover:border-rose-400 text-stone-700 hover:text-rose-600 text-xs font-bold transition-colors"
-                                >
-                                    Batalkan Pesanan
-                                </button>
-                                <button
-                                    onClick={handleBayarMidtrans}
-                                    disabled={loadingBayar}
-                                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#EE7358] hover:bg-[#e45e41] text-white text-xs font-black shadow-lg transition-all active:scale-95 disabled:opacity-50"
-                                >
-                                    <CreditCard className="w-4 h-4" />
-                                    <span>{loadingBayar ? 'Membuka Midtrans...' : 'Bayar Sekarang'}</span>
-                                </button>
-                            </>
+                        {pesanan.status.value === 'MENUNGGU_PEMBAYARAN' && !isLunas && (
+                            <button
+                                onClick={handleBatalkan}
+                                className="px-4 py-2.5 rounded-full border border-stone-300 hover:border-rose-400 text-stone-700 hover:text-rose-600 text-xs font-bold transition-colors"
+                            >
+                                Batalkan Pesanan
+                            </button>
                         )}
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    {/* Kolom Kiri: Titik Pengambilan RW (Inti Sistem) */}
+                    {/* Kolom Kiri: Titik Pengambilan RW */}
                     <div className="lg:col-span-7 space-y-6">
                         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#17302B]/10 shadow-sm space-y-6">
                             <div className="flex items-center justify-between">
@@ -180,7 +172,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                             </div>
 
                             <p className="text-xs text-stone-600 leading-relaxed">
-                                Lele hidup Anda disiapkan di kolam warga RW berikut. Harap membawa wadah atau ember saat mengambil.
+                                Lele hidup disiapkan di kolam warga RW berikut. Harap membawa wadah atau ember saat mengambil lele segar Anda.
                             </p>
 
                             {/* Daftar Alokasi Titik Pengambilan */}
@@ -255,7 +247,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                         </div>
                     </div>
 
-                    {/* Kolom Kanan: Rincian Produk & Pembayaran */}
+                    {/* Kolom Kanan: Rincian Produk & Status Pembayaran */}
                     <div className="lg:col-span-5 space-y-6">
                         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#17302B]/10 shadow-sm space-y-5">
                             <h2 className="text-base font-bold text-[#17302B]">Item Produk</h2>
@@ -276,40 +268,209 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                 ))}
                             </div>
 
-                            <div className="pt-4 border-t border-[#17302B]/10 space-y-2">
+                            <div className="pt-4 border-t border-[#17302B]/10 space-y-2.5">
                                 <div className="flex justify-between items-center text-sm">
-                                    <span className="text-stone-600">Status Pembayaran:</span>
-                                    <span className="font-bold text-xs uppercase px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-800">
-                                        {pesanan.payment?.status.label || 'Belum Dibayar'}
+                                    <span className="text-stone-600">Metode Bayar:</span>
+                                    <span className="font-bold text-xs px-2.5 py-1 rounded-full bg-stone-100 text-stone-800">
+                                        {isCod ? 'Bayar di Tempat (COD)' : 'Transfer Bank RW'}
                                     </span>
                                 </div>
 
-                                {pesanan.payment?.metode && (
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-stone-600">Metode:</span>
-                                        <span className="font-semibold text-xs text-stone-700">
-                                            {pesanan.payment.metode.toUpperCase()}
-                                        </span>
-                                    </div>
-                                )}
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="text-stone-600">Status Pembayaran:</span>
+                                    <span
+                                        className={`font-bold text-xs px-2.5 py-1 rounded-full ${
+                                            isLunas
+                                                ? 'bg-emerald-100 text-emerald-800'
+                                                : isMenungguKonfirmasi
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : isDitolak
+                                                ? 'bg-rose-100 text-rose-800'
+                                                : 'bg-stone-100 text-stone-800'
+                                        }`}
+                                    >
+                                        {payment?.status.label || 'Belum Dibayar'}
+                                    </span>
+                                </div>
 
-                                <div className="pt-3 border-t border-stone-100 flex justify-between items-center text-base font-bold">
+                                <div className="pt-2 border-t border-stone-100 flex justify-between items-center text-base font-bold">
                                     <span className="text-[#17302B]">Total Bayar:</span>
                                     <span className="text-2xl font-black text-[#2F6B4F]">
                                         {pesanan.total_harga_format}
                                     </span>
                                 </div>
                             </div>
+                        </div>
 
-                            {isMenungguPembayaran && (
-                                <button
-                                    onClick={handleBayarMidtrans}
-                                    disabled={loadingBayar}
-                                    className="w-full py-4 px-6 rounded-full bg-[#EE7358] hover:bg-[#e45e41] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95 disabled:opacity-50"
-                                >
-                                    <CreditCard className="w-4 h-4" />
-                                    <span>{loadingBayar ? 'Membuka Midtrans...' : 'Bayar via Midtrans'}</span>
-                                </button>
+                        {/* Card Pembayaran Khusus Transfer / COD */}
+                        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#17302B]/10 shadow-sm space-y-4">
+                            <h3 className="font-bold text-base text-[#17302B] flex items-center gap-2">
+                                {isCod ? (
+                                    <>
+                                        <Banknote className="w-5 h-5 text-[#2F6B4F]" />
+                                        <span>Instruksi Bayar di Tempat (COD)</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <CreditCard className="w-5 h-5 text-[#2F6B4F]" />
+                                        <span>Instruksi Transfer Bank RW</span>
+                                    </>
+                                )}
+                            </h3>
+
+                            {isCod ? (
+                                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-2 leading-relaxed">
+                                    <p className="font-bold">
+                                        Anda memilih metode Bayar di Tempat (COD).
+                                    </p>
+                                    <p>
+                                        Silakan siapkan uang tunai pas sebesar <b>{pesanan.total_harga_format}</b> saat Anda mengambil lele di kolam RW.
+                                    </p>
+                                    <p className="text-[11px] text-emerald-700">
+                                        Admin RW akan langsung mengonfirmasi status pesanan Anda menjadi "Lunas" setelah Anda menyelesaikan pembayaran di lokasi.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {/* Info Rekening Bank RW */}
+                                    {rwBank && (
+                                        <div className="p-4 rounded-2xl bg-[#F6F2EA] border border-[#17302B]/10 space-y-2 text-xs">
+                                            <div className="text-[11px] font-bold text-[#EE7358] uppercase">
+                                                Rekening Pengelola ({rwBank.nama})
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-stone-500">Nama Bank:</span>
+                                                <span className="font-extrabold text-[#17302B]">
+                                                    {rwBank.nama_bank || 'Bank Jateng'}
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-stone-500">No. Rekening:</span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-mono font-black text-sm text-[#2F6B4F]">
+                                                        {rwBank.nomor_rekening || '—'}
+                                                    </span>
+                                                    {rwBank.nomor_rekening && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => copyRekening(rwBank.nomor_rekening!)}
+                                                            className="p-1 rounded-md hover:bg-stone-200 text-stone-600 transition-colors"
+                                                            title="Salin No Rekening"
+                                                        >
+                                                            {copiedRekening ? (
+                                                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                            ) : (
+                                                                <Copy className="w-3.5 h-3.5" />
+                                                            )}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-stone-500">Atas Nama:</span>
+                                                <span className="font-bold text-stone-800">
+                                                    {rwBank.atas_nama_rekening || '—'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Status Pembayaran Info */}
+                                    {isLunas && (
+                                        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1">
+                                            <div className="flex items-center gap-2 font-bold text-emerald-800">
+                                                <CheckCircle2 className="w-4 h-4" />
+                                                <span>Pembayaran Telah Dikonfirmasi Lunas</span>
+                                            </div>
+                                            {payment?.dikonfirmasi_pada && (
+                                                <p className="text-[11px] text-emerald-700">
+                                                    Dikonfirmasi oleh Admin RW pada {payment.dikonfirmasi_pada}.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {isMenungguKonfirmasi && (
+                                        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+                                            <div className="font-bold text-amber-800 flex items-center gap-1.5">
+                                                <Clock className="w-4 h-4" />
+                                                <span>Menunggu Verifikasi Admin RW</span>
+                                            </div>
+                                            <p>
+                                                Bukti transfer Anda telah dikirim dan sedang diverifikasi oleh Admin RW. Harap menunggu konfirmasi.
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {isDitolak && (
+                                        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1">
+                                            <div className="font-bold text-rose-800 flex items-center gap-1.5">
+                                                <AlertCircle className="w-4 h-4" />
+                                                <span>Bukti Pembayaran Ditolak</span>
+                                            </div>
+                                            <p>
+                                                Alasan: <i>"{payment?.catatan_admin || 'Bukti transfer tidak valid'}"</i>
+                                            </p>
+                                            <p className="text-[11px] text-rose-700">
+                                                Silakan unggah ulang bukti transfer yang benar di bawah ini.
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {/* Preview Bukti yang Sudah Diunggah */}
+                                    {payment?.bukti_transfer_url && (
+                                        <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between text-xs">
+                                            <div className="flex items-center gap-2 truncate">
+                                                <FileText className="w-4 h-4 text-[#2F6B4F]" />
+                                                <span className="font-medium text-stone-700 truncate">
+                                                    Bukti Transfer Terkirim
+                                                </span>
+                                            </div>
+                                            <a
+                                                href={payment.bukti_transfer_url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="inline-flex items-center gap-1 font-bold text-[#2F6B4F] hover:underline"
+                                            >
+                                                <span>Lihat File</span>
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                            </a>
+                                        </div>
+                                    )}
+
+                                    {/* Upload Bukti Form jika belum bayar atau jika ditolak */}
+                                    {(!isLunas) && (
+                                        <form onSubmit={handleUploadBukti} className="space-y-3 pt-2">
+                                            <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                                                {payment?.bukti_transfer_url
+                                                    ? 'Unggah Ulang Bukti Transfer Baru'
+                                                    : 'Unggah Bukti Transfer Sekarang'}
+                                            </label>
+
+                                            <div className="flex items-center gap-3">
+                                                <input
+                                                    type="file"
+                                                    accept=".jpg,.jpeg,.png,.pdf"
+                                                    onChange={(e) => setData('bukti_transfer', e.target.files?.[0] || null)}
+                                                    className="block w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#2F6B4F] file:text-white hover:file:bg-[#17302B] file:cursor-pointer"
+                                                    required
+                                                />
+                                            </div>
+                                            {errors.bukti_transfer && (
+                                                <p className="text-xs text-rose-600 font-semibold">{errors.bukti_transfer}</p>
+                                            )}
+
+                                            <button
+                                                type="submit"
+                                                disabled={processing || !data.bukti_transfer}
+                                                className="w-full py-3 px-4 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 disabled:opacity-50"
+                                            >
+                                                <Upload className="w-4 h-4" />
+                                                <span>{processing ? 'Mengunggah Bukti...' : 'Kirim Bukti Pembayaran'}</span>
+                                            </button>
+                                        </form>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>

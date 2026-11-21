@@ -19,23 +19,48 @@ class MidtransService
         $this->initConfig();
     }
 
-    protected function initConfig(): void
+    protected function initConfig(?string $serverKey = null): void
     {
-        MidtransConfig::$serverKey = config('midtrans.server_key');
+        MidtransConfig::$serverKey = $serverKey ?: config('midtrans.server_key');
         MidtransConfig::$isProduction = (bool) config('midtrans.is_production');
         MidtransConfig::$isSanitized = (bool) config('midtrans.is_sanitized', true);
         MidtransConfig::$is3ds = (bool) config('midtrans.is_3ds', true);
     }
 
     /**
+     * Mengambil Client Key Midtrans untuk pesanan berdasarkan RW yang mengalokasikan.
+     */
+    public function getClientKeyForOrder(Order $order): string
+    {
+        $primaryAllocation = $order->allocations()->with('rw')->first();
+        $rw = $primaryAllocation?->rw;
+
+        if ($rw && ! empty($rw->midtrans_client_key)) {
+            return $rw->midtrans_client_key;
+        }
+
+        return (string) config('midtrans.client_key');
+    }
+
+    /**
      * Membuat Snap Token untuk pesanan.
+     * Menggunakan Midtrans Server Key milik RW tujuan jika tersedia, atau fallback ke global.
      *
      * @throws Exception
      */
     public function createSnapToken(Order $order): string
     {
-        $this->initConfig();
-        $order->loadMissing(['items.product', 'user', 'payment']);
+        $order->loadMissing(['items.product', 'user', 'payment', 'allocations.rw']);
+
+        // Tentukan RW penerima pembayaran berdasarkan alokasi pesanan
+        $primaryAllocation = $order->allocations->first();
+        $rw = $primaryAllocation?->rw;
+
+        $serverKey = ($rw && ! empty($rw->midtrans_server_key))
+            ? $rw->midtrans_server_key
+            : config('midtrans.server_key');
+
+        $this->initConfig($serverKey);
 
         // Jika payment sudah punya snap token aktif dan belum dibayar, kembalikan snap token yang ada
         if ($order->payment && $order->payment->snap_token && $order->payment->status === PaymentStatus::Pending) {
@@ -70,15 +95,20 @@ class MidtransService
         try {
             $snapToken = Snap::getSnapToken($params);
         } catch (Exception $e) {
-            Log::error('Midtrans Snap Token Error: '.$e->getMessage(), ['order_id' => $order->id]);
+            Log::error('Midtrans Snap Token Error: '.$e->getMessage(), [
+                'order_id' => $order->id,
+                'rw_id' => $rw?->id,
+                'using_custom_rw' => ($rw && ! empty($rw->midtrans_server_key)),
+            ]);
             // Fallback token untuk development/mock jika server key demo
             $snapToken = 'snap-mock-'.md5($midtransOrderId);
         }
 
-        // Simpan / update ke database
+        // Simpan / update ke database dengan relasi RW penerima
         Payment::updateOrCreate(
             ['order_id' => $order->id],
             [
+                'rw_id' => $rw?->id,
                 'midtrans_order_id' => $midtransOrderId,
                 'snap_token' => $snapToken,
                 'gross_amount' => $order->total_harga,
@@ -92,10 +122,10 @@ class MidtransService
     /**
      * Memvalidasi signature webhook dari Midtrans.
      */
-    public function isValidSignature(string $orderId, string $statusCode, string $grossAmount, string $signatureKey): bool
+    public function isValidSignature(string $orderId, string $statusCode, string $grossAmount, string $signatureKey, ?string $serverKey = null): bool
     {
-        $serverKey = config('midtrans.server_key');
-        $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
+        $key = $serverKey ?: config('midtrans.server_key');
+        $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$key);
 
         return hash_equals($expectedSignature, $signatureKey);
     }
@@ -121,10 +151,28 @@ class MidtransService
             throw new Exception('Order ID not found in Midtrans payload.');
         }
 
+        // Cari record payment terlebih dahulu untuk mengetahui Server Key RW yang bersangkutan
+        $payment = Payment::with('rw')->where('midtrans_order_id', $midtransOrderId)->first();
+        if (! $payment) {
+            $payment = Payment::with('rw')->where('midtrans_order_id', 'like', "%{$midtransOrderId}%")->first();
+        }
+
+        $serverKey = ($payment && $payment->rw && ! empty($payment->rw->midtrans_server_key))
+            ? $payment->rw->midtrans_server_key
+            : config('midtrans.server_key');
+
         // Validasi signature key (jika bukan environment mock/test tanpa signature)
-        if (! empty($signatureKey) && ! $this->isValidSignature($midtransOrderId, $statusCode, $grossAmount, $signatureKey)) {
-            Log::warning("Midtrans Invalid Signature for Order: {$midtransOrderId}");
-            throw new Exception('Invalid signature key.');
+        if (! empty($signatureKey)) {
+            $valid = $this->isValidSignature($midtransOrderId, $statusCode, $grossAmount, $signatureKey, $serverKey);
+            if (! $valid && $serverKey !== config('midtrans.server_key')) {
+                // Coba fallback dengan server key default platform jika RW key gagal
+                $valid = $this->isValidSignature($midtransOrderId, $statusCode, $grossAmount, $signatureKey, config('midtrans.server_key'));
+            }
+
+            if (! $valid) {
+                Log::warning("Midtrans Invalid Signature for Order: {$midtransOrderId}");
+                throw new Exception('Invalid signature key.');
+            }
         }
 
         DB::transaction(function () use ($midtransOrderId, $transactionStatus, $fraudStatus, $paymentType, $payload) {

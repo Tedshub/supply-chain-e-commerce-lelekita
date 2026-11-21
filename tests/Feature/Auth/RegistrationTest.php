@@ -28,4 +28,32 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
     }
+
+    public function test_new_rw_admins_can_register(): void
+    {
+        $response = $this->post('/register', [
+            'tipe_akun' => 'admin_rw',
+            'name' => 'Admin RW Baru',
+            'email' => 'admin.rwbaru@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'no_hp' => '081299998888',
+            'nama_rw' => 'RW 09 Sukadamai',
+            'alamat_rw' => 'Jl. Damai No. 12',
+            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'latitude' => -6.2100,
+            'longitude' => 106.8500,
+        ]);
+
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('rws', [
+            'nama' => 'RW 09 Sukadamai',
+            'kontak' => '081299998888',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'email' => 'admin.rwbaru@example.com',
+            'role' => 'admin',
+        ]);
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
 }

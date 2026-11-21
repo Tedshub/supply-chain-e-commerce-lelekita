@@ -13,9 +13,14 @@ class Payment extends Model
 
     protected $fillable = [
         'order_id',
+        'rw_id',
         'midtrans_order_id',
         'snap_token',
         'metode',
+        'bukti_transfer',
+        'catatan_admin',
+        'dikonfirmasi_oleh',
+        'dikonfirmasi_pada',
         'gross_amount',
         'status',
         'payload_notifikasi',
@@ -29,11 +34,22 @@ class Payment extends Model
             'gross_amount' => 'integer',
             'payload_notifikasi' => 'array',
             'paid_at' => 'datetime',
+            'dikonfirmasi_pada' => 'datetime',
         ];
     }
 
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function rw(): BelongsTo
+    {
+        return $this->belongsTo(Rw::class);
+    }
+
+    public function dikonfirmasiOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dikonfirmasi_oleh');
     }
 }

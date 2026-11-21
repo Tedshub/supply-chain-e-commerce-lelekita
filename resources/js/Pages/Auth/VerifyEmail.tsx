@@ -2,6 +2,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
+import { MailCheck } from 'lucide-react';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     const { post, processing } = useForm({});
@@ -14,35 +15,42 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
     return (
         <GuestLayout>
-            <Head title="Email Verification" />
+            <Head title="Verifikasi Email - LeleKita" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                Thanks for signing up! Before getting started, could you verify
-                your email address by clicking on the link we just emailed to
-                you? If you didn't receive the email, we will gladly send you
-                another.
+            <div className="mb-6">
+                <div className="flex items-center gap-2 mb-1">
+                    <MailCheck className="w-5 h-5 text-[#2F6B4F]" />
+                    <h1 className="text-xl font-black text-[#17302B]">Verifikasi Alamat Email</h1>
+                </div>
+                <p className="text-xs text-[#17302B]/70 leading-relaxed">
+                    Terima kasih telah mendaftar di LeleKita! Sebelum mulai memesan, silakan klik tautan verifikasi yang baru saja kami kirimkan ke email Anda.
+                </p>
             </div>
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                <div className="mb-4 p-3 rounded-xl bg-[#8DBF6A]/20 border border-[#8DBF6A]/40 text-xs font-bold text-[#2F6B4F]">
+                    Tautan verifikasi baru telah berhasil dikirimkan ke alamat email Anda.
                 </div>
             )}
 
-            <form onSubmit={submit}>
-                <div className="mt-4 flex items-center justify-between">
-                    <PrimaryButton disabled={processing}>
-                        Resend Verification Email
+            <form onSubmit={submit} className="space-y-4">
+                <div>
+                    <PrimaryButton
+                        className="w-full !py-3 text-xs tracking-wider"
+                        disabled={processing}
+                    >
+                        {processing ? 'Mengirim Ulang...' : 'Kirim Ulang Email Verifikasi'}
                     </PrimaryButton>
+                </div>
 
+                <div className="pt-2 text-center">
                     <Link
                         href={route('logout')}
                         method="post"
                         as="button"
-                        className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                        className="text-xs font-bold text-[#EE7358] hover:text-[#d95d43] transition-colors"
                     >
-                        Log Out
+                        Keluar dari Akun
                     </Link>
                 </div>
             </form>

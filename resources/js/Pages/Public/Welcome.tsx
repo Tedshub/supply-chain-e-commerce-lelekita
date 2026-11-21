@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Head, Link } from '@inertiajs/react';
+import 'aos/dist/aos.css';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import CartDrawer from '@/Components/CartDrawer';
 import FlashMessage from '@/Components/FlashMessage';
 import PetaLeaflet from '@/Components/PetaLeaflet';
 import { Product, Rw } from '@/types';
-import { tambahKeKeranjang } from '@/Utils/cart';
 import {
     MapPin,
     ArrowRight,
@@ -17,6 +17,10 @@ import {
     Clock,
     Phone,
     Users,
+    ChevronDown,
+    ChevronUp,
+    Waves,
+    Building2,
 } from 'lucide-react';
 
 interface WelcomeProps {
@@ -31,57 +35,85 @@ interface WelcomeProps {
 
 export default function Welcome({ products, stats, network_rws }: WelcomeProps) {
     const [bukaKeranjang, setBukaKeranjang] = useState(false);
-    const [lokasiInput, setLokasiInput] = useState('');
     const [lokasiDipilih, setLokasiDipilih] = useState<{ lat: number; lng: number } | null>(null);
-    const [rwTerdekat, setRwTerdekat] = useState<Rw | null>(network_rws.data[0] || null);
-    const [loadingCari, setLoadingCari] = useState(false);
     const [pesanLokasi, setPesanLokasi] = useState('');
+    const [showAllRw, setShowAllRw] = useState(false);
 
     const daftarProduk = products.data || [];
     const daftarRw = network_rws.data || [];
 
+    // Deteksi lokasi user via GPS otomatis saat membuka sistem
     const deteksiLokasiUser = () => {
         if (!navigator.geolocation) {
-            setPesanLokasi('Browser tidak mendukung pendeteksian lokasi otomatis.');
+            setPesanLokasi('Browser tidak mendukung deteksi lokasi.');
             return;
         }
 
-        setLoadingCari(true);
         navigator.geolocation.getCurrentPosition(
             async (pos) => {
                 const lat = pos.coords.latitude;
                 const lng = pos.coords.longitude;
                 setLokasiDipilih({ lat, lng });
-                setLokasiInput('Lokasi Saya Saat Ini');
 
                 try {
                     const res = await fetch(`/api/rw-terdekat?lat=${lat}&lon=${lng}`);
                     const json = await res.json();
                     if (json.rw_terdekat && json.rw_terdekat.length > 0) {
-                        setRwTerdekat(json.rw_terdekat[0]);
-                        setPesanLokasi(`Ditemukan ${json.rw_terdekat.length} RW aktif di sekitar Anda!`);
+                        setPesanLokasi(`Lokasi terdeteksi · ${json.rw_terdekat.length} kolam RW di sekitar Anda`);
                     } else {
-                        setPesanLokasi('Belum ada RW aktif dalam radius terdekat.');
+                        setPesanLokasi('Lokasi terdeteksi');
                     }
                 } catch {
-                    setPesanLokasi('Gagal memuat RW terdekat.');
-                } finally {
-                    setLoadingCari(false);
+                    setPesanLokasi('Lokasi terdeteksi');
                 }
             },
             () => {
-                setLoadingCari(false);
-                setPesanLokasi('Izin lokasi ditolak. Silakan gunakan titik pada peta jaringan.');
+                setPesanLokasi('Izin lokasi tidak diberikan. Menampilkan estimasi kolam terdekat.');
             }
         );
     };
 
-    const handleTambahKeranjang = (produk: Product) => {
-        tambahKeKeranjang(produk, 1);
-        setBukaKeranjang(true);
-    };
+    // Minta perizinan akses lokasi langsung saat user membuka halaman ini
+    useEffect(() => {
+        deteksiLokasiUser();
+    }, []);
 
-    // Data marker untuk peta
+    // Urutkan RW dari yang terdekat dengan lokasi pengguna
+    const sortedRws = useMemo(() => {
+        const userLat = lokasiDipilih?.lat ?? -6.9922; // Acuan default Semarang / Kembangarum
+        const userLng = lokasiDipilih?.lng ?? 110.3792;
+
+        return [...daftarRw]
+            .map((rw) => {
+                const dLat = (rw.latitude - userLat) * (Math.PI / 180);
+                const dLon = (rw.longitude - userLng) * (Math.PI / 180);
+                const a =
+                    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(userLat * (Math.PI / 180)) *
+                        Math.cos(rw.latitude * (Math.PI / 180)) *
+                        Math.sin(dLon / 2) *
+                        Math.sin(dLon / 2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                const dist = Math.round(6371 * c * 10) / 10;
+
+                const totalStokRw = (rw.stocks || []).reduce(
+                    (sum, s) => sum + (s.stok_tersedia || 0),
+                    0
+                );
+
+                return {
+                    ...rw,
+                    jarak_km: dist,
+                    total_stok_tersedia: Math.round(totalStokRw * 10) / 10,
+                };
+            })
+            .sort((a, b) => (a.jarak_km ?? 0) - (b.jarak_km ?? 0));
+    }, [daftarRw, lokasiDipilih]);
+
+    // Jumlah kartu RW yang ditampilkan (default: 3 card terdekat, atau semua jika showAllRw)
+    const displayedRws = showAllRw ? sortedRws : sortedRws.slice(0, 3);
+
+    // Data marker untuk peta jaringan
     const petaMarkers: Array<{
         id: number | string;
         latitude: number;
@@ -106,71 +138,51 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
             latitude: lokasiDipilih.lat,
             longitude: lokasiDipilih.lng,
             title: 'Lokasi Anda',
-            description: lokasiInput,
+            description: 'Titik acuan pengambilan lele',
             badge: 'Anda di Sini',
             isUser: true,
         });
     }
 
     return (
-        <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30">
+        <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30 pb-20 md:pb-0">
             <Head title="Lele Segar Dekat dan Pasti — LeleKita" />
 
             <FlashMessage />
-            <Navbar onBukaKeranjang={() => setBukaKeranjang(true)} />
+            <Navbar onBukaKeranjang={() => setBukaKeranjang((prev) => !prev)} />
             <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
 
             {/* HERO SECTION */}
-            <section className="relative overflow-hidden pt-8 pb-16 md:pt-14 md:pb-24">
+            <section className="relative overflow-hidden pt-8 pb-16 md:pt-14 md:pb-24" data-aos="fade-up">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                         {/* Left Column */}
-                        <div className="lg:col-span-7 space-y-6">
-                            {/* Eyebrow Pill */}
-                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#17302B]/10 shadow-xs">
-                                <span className="w-2 h-2 rounded-full bg-[#EE7358] animate-ping" />
-                                <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
-                                    Segar Hari Ini
-                                </span>
-                            </div>
-
-                            {/* Headline */}
+                        <div className="lg:col-span-7 space-y-6" data-aos="fade-right">
                             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-[#17302B]">
                                 Lele segar, <br />
                                 <span className="text-[#2F6B4F]">dekat dan pasti.</span>
                             </h1>
 
-                            {/* Subtitle */}
                             <p className="text-base sm:text-lg text-[#17302B]/75 leading-relaxed max-w-xl">
-                                Pesan lele hidup atau lele bersih berkualitas langsung dari kolam bioflok RW terdekat di lingkungan Anda. Stok real-time, bayar mudah via Midtrans, ambil segar tanpa antre.
+                                Pesan lele hidup atau lele bersih berkualitas langsung dari kolam bioflok RW terdekat di lingkungan Anda. Stok real-time, bayar via transfer bank atau COD di tempat, ambil segar tanpa antre.
                             </p>
 
-                            {/* Location Search Box */}
-                            <div className="p-3 sm:p-4 bg-white rounded-3xl border border-[#17302B]/10 shadow-xl max-w-xl space-y-3">
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                                    <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-[#F6F2EA]/60 rounded-2xl border border-stone-200">
-                                        <MapPin className="w-5 h-5 text-[#2F6B4F] shrink-0" />
-                                        <input
-                                            type="text"
-                                            value={lokasiInput}
-                                            onChange={(e) => setLokasiInput(e.target.value)}
-                                            placeholder="Tentukan lokasi pengambilan Anda..."
-                                            className="w-full bg-transparent border-none p-0 text-sm font-medium text-[#17302B] placeholder:text-stone-400 focus:ring-0"
-                                        />
-                                    </div>
-
-                                    <button
-                                        onClick={deteksiLokasiUser}
-                                        disabled={loadingCari}
-                                        className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#EE7358] hover:bg-[#e45e41] text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50"
-                                    >
-                                        <Navigation className="w-4 h-4" />
-                                        <span>{loadingCari ? 'Mencari...' : 'Cari Stok'}</span>
-                                    </button>
-                                </div>
+                            {/* Tombol Kolam Terdekat & Status Lokasi */}
+                            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                                <a
+                                    href="#kolam-rw"
+                                    className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#EE7358] hover:bg-[#e45e41] text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95"
+                                >
+                                    <MapPin className="w-4 h-4" />
+                                    <span>Kolam Terdekat</span>
+                                    <ArrowRight className="w-4 h-4" />
+                                </a>
 
                                 {pesanLokasi && (
-                                    <p className="text-xs font-medium text-[#2F6B4F] px-2">{pesanLokasi}</p>
+                                    <span className="text-xs font-semibold text-[#2F6B4F] flex items-center gap-2 bg-white px-4 py-2.5 rounded-full border border-stone-200/80 shadow-xs">
+                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                        <span>{pesanLokasi}</span>
+                                    </span>
                                 )}
                             </div>
 
@@ -191,142 +203,139 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                     <span className="font-bold text-[#17302B]">
                                         {stats.total_keluarga.toLocaleString('id-ID')}+ keluarga
                                     </span>{' '}
-                                    sudah makan lele segar berkualitas
+                                    sudah menikmati lele segar berkualitas
                                 </div>
                             </div>
                         </div>
 
-                        {/* Right Column: Hero Visual Card */}
-                        <div className="lg:col-span-5 relative">
-                            <div className="relative bg-[#2F6B4F] rounded-3xl p-6 sm:p-8 text-white shadow-2xl overflow-hidden">
-                                {/* Decorative badge */}
-                                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-xs font-semibold text-[#8DBF6A] mb-6">
-                                    <span>Tersedia Sekarang</span>
-                                    <span>·</span>
-                                    <span className="text-white font-bold">{stats.total_stok_kg} kg lele segar</span>
-                                </div>
+                        {/* Right Column: Hero Visual Card (Hanya Menampilkan Total Kolam Terdaftar) */}
+                        <div className="lg:col-span-5 relative" data-aos="fade-left">
+                            <div className="relative rounded-3xl p-8 sm:p-10 text-white shadow-2xl overflow-hidden min-h-[380px] sm:min-h-[420px] flex flex-col justify-end border border-[#17302B]/10 group">
+                                <div
+                                    className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105"
+                                    style={{ backgroundImage: "url('/lele.png')" }}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#17302B]/95 via-[#17302B]/50 to-black/30" />
 
-                                {/* Graphic Representation of Fresh Fish / Pond */}
-                                <div className="aspect-4/3 w-full bg-[#17302B]/50 rounded-2xl flex flex-col items-center justify-center p-6 text-center border border-white/10 relative overflow-hidden group">
-                                    <div className="w-20 h-20 rounded-full bg-[#8DBF6A]/20 flex items-center justify-center text-4xl mb-4 group-hover:scale-110 transition-transform">
-                                        🐟
+                                <div className="relative z-10 space-y-2">
+                                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold text-[#8DBF6A] border border-white/20 shadow-xs">
+                                        <span className="w-2 h-2 rounded-full bg-[#8DBF6A] animate-pulse" />
+                                        <span>Total Kolam Terdaftar</span>
                                     </div>
-                                    <h3 className="font-bold text-lg text-white">Budidaya Bioflok RW</h3>
-                                    <p className="text-xs text-white/70 max-w-xs mt-1">
-                                        Air terfiltrasi, pakan standar nutrisi tinggi, dipanen langsung saat Anda memesan.
+                                    <div className="text-5xl sm:text-6xl font-black text-white tracking-tight">
+                                        {stats.total_rw_aktif}{' '}
+                                        <span className="text-2xl sm:text-3xl font-extrabold text-[#8DBF6A]">
+                                            Kolam RW
+                                        </span>
+                                    </div>
+                                    <p className="text-xs sm:text-sm text-white/80 font-medium leading-relaxed">
+                                        Total kolam bioflok warga yang aktif dan siap melayani pesanan lele segar Anda.
                                     </p>
-                                    <div className="mt-4 flex items-center gap-2 text-xs font-medium text-[#8DBF6A]">
-                                        <ShieldCheck className="w-4 h-4" />
-                                        <span>Higienis & Tanpa Bau Lumpur</span>
-                                    </div>
                                 </div>
-
-                                {/* Nearest RW Info Card Overlay */}
-                                {rwTerdekat && (
-                                    <div className="mt-6 p-4 rounded-2xl bg-white text-[#17302B] shadow-lg flex items-center justify-between gap-4">
-                                        <div>
-                                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#2F6B4F] uppercase tracking-wider">
-                                                <MapPin className="w-3.5 h-3.5" />
-                                                <span>RW Terdekat</span>
-                                            </div>
-                                            <h4 className="font-extrabold text-sm text-[#17302B] mt-0.5">
-                                                {rwTerdekat.nama}
-                                            </h4>
-                                            <p className="text-xs text-stone-500 line-clamp-1">
-                                                {rwTerdekat.alamat}
-                                            </p>
-                                        </div>
-
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#8DBF6A]/20 text-[#2F6B4F]">
-                                                Stok Aman
-                                            </span>
-                                            <a
-                                                href="#jaringan-rw"
-                                                className="w-8 h-8 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white flex items-center justify-center transition-colors shadow-sm"
-                                            >
-                                                <ArrowRight className="w-4 h-4" />
-                                            </a>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* PANEN HARI INI (CATALOG) */}
-            <section id="produk-segar" className="py-16 md:py-24 bg-white border-y border-[#17302B]/10">
+            {/* SECTION 1: DAFTAR RW PENYEDIA LELE TERDEKAT */}
+            <section id="kolam-rw" className="py-14 sm:py-20 bg-white border-y border-[#17302B]/10">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-12">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8 sm:mb-12">
                         <div>
                             <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
-                                Produk Unggulan
+                                Jaringan Titik Pengambilan Terdekat
                             </span>
                             <h2 className="text-3xl sm:text-4xl font-black text-[#17302B] mt-1">
-                                Panen Hari Ini
+                                RW Penyedia Lele
                             </h2>
-                            <p className="text-sm text-stone-600 mt-2 max-w-lg">
-                                Lele pilihan berkualitas dengan penimbangan akurat. Ditampung di kolam terdekat untuk menjaga kesegaran maksimal.
+                            <p className="text-sm text-stone-600 mt-1 max-w-xl">
+                                Diurutkan berdasarkan kolam bioflok yang paling dekat dengan lokasi Anda. Klik kolam untuk membuka <b>halaman detail katalog produk</b> khusus pada RW tersebut.
                             </p>
                         </div>
 
-                        <a
-                            href="#produk-segar"
-                            className="inline-flex items-center gap-1 text-sm font-bold text-[#2F6B4F] hover:text-[#17302B] transition-colors"
-                        >
-                            <span>Semua Stok RW Tersedia</span>
-                            <ArrowRight className="w-4 h-4" />
-                        </a>
+                        {sortedRws.length > 3 && (
+                            <button
+                                onClick={() => setShowAllRw((prev) => !prev)}
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-[#17302B]/15 hover:border-[#2F6B4F] text-xs font-bold text-[#17302B] hover:text-[#2F6B4F] shadow-xs transition-all active:scale-95"
+                            >
+                                <span>{showAllRw ? 'Tampilkan 3 Kolam Terdekat' : `Lihat Semua Kolam (${sortedRws.length} RW)`}</span>
+                                {showAllRw ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </button>
+                        )}
                     </div>
 
-                    {/* Products Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {daftarProduk.map((produk) => (
-                            <div
-                                key={produk.id}
-                                className="bg-[#F6F2EA] rounded-3xl p-6 border border-[#17302B]/10 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group"
+                    {/* Grid Kartu RW: Default 3 Card, atau semua saat "Lihat Semua Kolam" aktif */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {displayedRws.map((rw) => (
+                            <Link
+                                key={rw.id}
+                                href={route('rw.catalog', rw.id)}
+                                className="p-6 rounded-3xl bg-[#F6F2EA]/60 hover:bg-white border border-[#17302B]/10 hover:border-[#2F6B4F] hover:shadow-xl transition-all flex flex-col justify-between group"
                             >
                                 <div>
-                                    {/* Image / Graphic placeholder */}
-                                    <div className="aspect-16/10 rounded-2xl bg-white border border-stone-200/60 flex flex-col items-center justify-center p-4 relative overflow-hidden mb-5">
-                                        <span className="text-5xl group-hover:scale-110 transition-transform">🐟</span>
-                                        {produk.label && (
-                                            <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold bg-[#EE7358] text-white shadow-xs">
-                                                {produk.label}
-                                            </span>
-                                        )}
-                                        <span className="absolute bottom-3 right-3 text-xs font-semibold px-2 py-0.5 rounded-full bg-[#8DBF6A]/20 text-[#2F6B4F]">
-                                            Tersedia {produk.total_stok_tersedia} kg
+                                    {/* Distance Badge */}
+                                    <div className="flex items-center justify-between gap-2 mb-3">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8DBF6A]/20 text-[#2F6B4F]">
+                                            <MapPin className="w-3.5 h-3.5" />
+                                            <span>± {rw.jarak_km} km dari Anda</span>
+                                        </span>
+
+                                        <span className="text-[11px] font-bold text-[#EE7358] group-hover:translate-x-0.5 transition-transform">
+                                            Buka Katalog →
                                         </span>
                                     </div>
 
-                                    <h3 className="text-xl font-extrabold text-[#17302B]">{produk.nama}</h3>
-                                    <p className="text-xs text-stone-600 mt-2 line-clamp-2 leading-relaxed">
-                                        {produk.deskripsi}
+                                    {/* RW Info */}
+                                    <h3 className="text-xl font-extrabold text-[#17302B] group-hover:text-[#2F6B4F] transition-colors">
+                                        {rw.nama}
+                                    </h3>
+                                    <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed mt-1">
+                                        {rw.alamat}
                                     </p>
+
+                                    <div className="mt-4 pt-3 border-t border-stone-200/60 grid grid-cols-1 gap-1.5 text-xs text-stone-500">
+                                        <div className="flex items-center gap-2">
+                                            <Clock className="w-3.5 h-3.5 text-[#2F6B4F] shrink-0" />
+                                            <span>Buka: {rw.jam_pengambilan}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Phone className="w-3.5 h-3.5 text-[#2F6B4F] shrink-0" />
+                                            <span>Kontak: {rw.kontak}</span>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div className="mt-6 pt-4 border-t border-[#17302B]/10 flex items-center justify-between gap-4">
+                                {/* Bottom Info & Action */}
+                                <div className="mt-5 pt-3 border-t border-stone-200/60 flex items-center justify-between">
                                     <div>
-                                        <div className="text-xs text-stone-500 font-medium">Harga / {produk.satuan}</div>
-                                        <div className="text-xl font-black text-[#2F6B4F]">
-                                            {produk.harga_format}
+                                        <span className="text-[11px] text-stone-400 font-medium">Stok Kolam Ini:</span>
+                                        <div className="text-sm font-black text-[#2F6B4F]">
+                                            {rw.total_stok_tersedia} kg tersedia
                                         </div>
                                     </div>
 
-                                    <button
-                                        onClick={() => handleTambahKeranjang(produk)}
-                                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-bold transition-all shadow-sm active:scale-95"
-                                    >
-                                        <ShoppingBag className="w-4 h-4" />
-                                        <span>Tambah ke Keranjang +</span>
-                                    </button>
+                                    <div className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#17302B] group-hover:bg-[#2F6B4F] text-white shadow-xs transition-colors flex items-center gap-1">
+                                        <span>Lihat Produk</span>
+                                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                                    </div>
                                 </div>
-                            </div>
+                            </Link>
                         ))}
                     </div>
+
+                    {/* Tombol Lihat Semua Kolam di Bawah Card jika belum diperluas */}
+                    {sortedRws.length > 3 && !showAllRw && (
+                        <div className="text-center mt-8">
+                            <button
+                                onClick={() => setShowAllRw(true)}
+                                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-white hover:bg-[#2F6B4F] text-[#17302B] hover:text-white border border-[#17302B]/15 hover:border-transparent font-extrabold text-sm shadow-md transition-all active:scale-95"
+                            >
+                                <span>Lihat Semua Kolam ({sortedRws.length} RW Penyedia)</span>
+                                <ChevronDown className="w-4 h-4" />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </section>
 
@@ -351,7 +360,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                             <span className="text-5xl font-black text-[#8DBF6A]">01</span>
                             <h3 className="text-xl font-black text-[#17302B]">Tentukan Lokasi</h3>
                             <p className="text-sm text-stone-600 leading-relaxed">
-                                Masukkan alamat atau gunakan GPS Anda. Algoritma kami langsung menghitung jarak ke setiap RW aktif dan mencarikan stok terdekat.
+                                Sistem langsung mendeteksi titik koordinat Anda. Algoritma kami secara otomatis menghitung jarak ke setiap RW aktif dan mencarikan kolam lele terdekat.
                             </p>
                         </div>
 
@@ -360,16 +369,16 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                             <span className="text-5xl font-black text-[#8DBF6A]">02</span>
                             <h3 className="text-xl font-black text-[#17302B]">Pilih Ikan Segar</h3>
                             <p className="text-sm text-stone-600 leading-relaxed">
-                                Tentukan produk lele segar pilihan Anda. Sistem mengalokasikan stok secara real-time dan menguncinya agar tidak keduluan pembeli lain.
+                                Buka katalog kolam RW terdekat dan tentukan produk lele segar pilihan Anda. Stok dialokasikan secara real-time dan direservasi untuk Anda.
                             </p>
                         </div>
 
-                        {/* Step 03 */}
+                        {/* Step 03: Pembayaran Transfer atau COD */}
                         <div className="bg-white p-8 rounded-3xl border border-[#17302B]/10 shadow-sm relative space-y-4">
                             <span className="text-5xl font-black text-[#8DBF6A]">03</span>
-                            <h3 className="text-xl font-black text-[#17302B]">Bayar via Midtrans & Ambil</h3>
+                            <h3 className="text-xl font-black text-[#17302B]">Pembayaran Transfer atau COD</h3>
                             <p className="text-sm text-stone-600 leading-relaxed">
-                                Bayar aman lewat QRIS, VA, atau e-Wallet via Midtrans Snap. Ambil di titik RW pilihan Anda. Jika stok dialihkan oleh admin RW, Anda akan menerima notifikasi langsung.
+                                Pilih transfer langsung ke rekening bank RW terdekat atau bayar tunai di tempat (COD) saat mengambil lele segar di kolam. Pembayaran dikonfirmasi langsung oleh admin RW.
                             </p>
                         </div>
                     </div>
@@ -390,7 +399,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                 <span className="text-[#8DBF6A]">terhubung satu jaringan.</span>
                             </h2>
                             <p className="text-sm sm:text-base text-white/70 leading-relaxed">
-                                Setiap RW mencatat titik lokasi dan stok fisik secara berkala melalui stock opname. Jika stok di RW terdekat habis, sistem secara otomatis mengalokasikan ke RW berikutnya, atau admin RW dapat menggeser titik pengambilan dengan alasan yang tercatat.
+                                Setiap RW mencatat titik lokasi dan stok fisik secara berkala melalui stock opname. Anda dapat memilih kolam RW yang paling dekat untuk mengambil lele segar berkualitas tanpa antre.
                             </p>
 
                             <div className="space-y-3 pt-2">
@@ -399,7 +408,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                         <CheckCircle className="w-4 h-4" />
                                     </div>
                                     <span className="text-sm font-semibold text-white/90">
-                                        {stats.total_rw_aktif} RW aktif terverifikasi di Jabodetabek
+                                        {stats.total_rw_aktif} RW aktif terverifikasi
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -415,19 +424,19 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                         <CheckCircle className="w-4 h-4" />
                                     </div>
                                     <span className="text-sm font-semibold text-white/90">
-                                        Notifikasi instan jika titik pengambilan digeser
+                                        Katalog stok lele real-time di tiap kolam
                                     </span>
                                 </div>
                             </div>
 
                             <div className="pt-4">
-                                <button
-                                    onClick={deteksiLokasiUser}
+                                <a
+                                    href="#kolam-rw"
                                     className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#8DBF6A] hover:bg-[#7cb059] text-[#17302B] text-sm font-bold shadow-lg transition-all active:scale-95"
                                 >
                                     <Navigation className="w-4 h-4" />
-                                    <span>Cari RW Terdekat Saya</span>
-                                </button>
+                                    <span>Pilih Kolam RW Terdekat</span>
+                                </a>
                             </div>
                         </div>
 
@@ -454,15 +463,6 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                     markers={petaMarkers}
                                     className="h-80 sm:h-96 w-full rounded-2xl overflow-hidden"
                                 />
-
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-center text-xs">
-                                    {daftarRw.slice(0, 4).map((rw) => (
-                                        <div key={rw.id} className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                                            <div className="font-bold text-white truncate">{rw.nama}</div>
-                                            <div className="text-[11px] text-white/60 truncate mt-0.5">{rw.alamat}</div>
-                                        </div>
-                                    ))}
-                                </div>
                             </div>
                         </div>
                     </div>
