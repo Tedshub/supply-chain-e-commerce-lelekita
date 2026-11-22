@@ -19,9 +19,11 @@ interface AdminDashboardProps {
         stok_tersedia: number;
     };
     ringkasan_pesanan: {
-        menunggu: number;
+        direservasi: number;
+        dialihkan: number;
         siap_diambil: number;
-        selesai: number;
+        diambil: number;
+        dibatalkan_refund: number;
     };
     alokasi_terbaru: { data: OrderAllocation[] };
     mutasi_terbaru: any[];
@@ -51,13 +53,12 @@ export default function Dashboard({
                         Dashboard {dataRw.nama}
                     </h1>
                     <p className="text-sm text-stone-600 mt-1">
-                        {dataRw.alamat} · Jam Pengambilan: {dataRw.jam_pengambilan}
+                        {dataRw.alamat} · Jam Pengambilan: {dataRw.jam_pengambilan || '08:00 - 17:00 WIB'}
                     </p>
                 </div>
 
-                {/* KPI Cards: Stok & Pesanan */}
+                {/* Ringkasan Stok Fisik */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                    {/* Stok Tersedia (Stok - Dipesan) */}
                     <div className="bg-white p-6 rounded-3xl border border-[#17302B]/10 shadow-sm relative overflow-hidden">
                         <div className="text-xs font-bold uppercase tracking-wider text-[#2F6B4F]">
                             Stok Tersedia (Siap Jual)
@@ -66,36 +67,135 @@ export default function Dashboard({
                             {ringkasan_stok.stok_tersedia} <span className="text-sm font-semibold text-stone-500">kg</span>
                         </div>
                         <p className="text-xs text-stone-500 mt-2">
-                            Stok fisik ({ringkasan_stok.stok_fisik} kg) dikurangi stok aktif di-reserve ({ringkasan_stok.stok_dipesan} kg).
+                            Stok fisik ({ringkasan_stok.stok_fisik} kg) dikurangi reservasi aktif ({ringkasan_stok.stok_dipesan} kg).
                         </p>
                     </div>
 
-                    {/* Pesanan Siap Diambil */}
+                    <div className="bg-white p-6 rounded-3xl border border-[#17302B]/10 shadow-sm">
+                        <div className="text-xs font-bold uppercase tracking-wider text-stone-600">
+                            Total Stok Fisik Kolam
+                        </div>
+                        <div className="text-3xl font-black text-stone-800 mt-2">
+                            {ringkasan_stok.stok_fisik} <span className="text-sm font-semibold text-stone-500">kg</span>
+                        </div>
+                        <p className="text-xs text-stone-500 mt-2">
+                            Kapasitas lele hidup yang tercatat pada kolam RW ini.
+                        </p>
+                    </div>
+
                     <div className="bg-white p-6 rounded-3xl border border-[#17302B]/10 shadow-sm">
                         <div className="text-xs font-bold uppercase tracking-wider text-[#EE7358]">
-                            Perlu Disiapkan / Siap Diambil
+                            Stok Sedang Direservasi
                         </div>
                         <div className="text-3xl font-black text-[#EE7358] mt-2">
-                            {ringkasan_pesanan.siap_diambil}{' '}
-                            <span className="text-sm font-semibold text-stone-500">pesanan</span>
+                            {ringkasan_stok.stok_dipesan} <span className="text-sm font-semibold text-stone-500">kg</span>
                         </div>
                         <p className="text-xs text-stone-500 mt-2">
-                            Pembeli telah membayar dan lele siap diserahkan di titik kolam.
+                            Lele yang sedang di-lock menunggu konfirmasi bayar / siap diambil.
                         </p>
                     </div>
+                </div>
 
-                    {/* Pesanan Selesai */}
-                    <div className="bg-white p-6 rounded-3xl border border-[#17302B]/10 shadow-sm">
-                        <div className="text-xs font-bold uppercase tracking-wider text-[#8DBF6A]">
-                            Selesai Diambil
+                {/* Ringkasan 5 Tahapan Pesanan RW */}
+                <div>
+                    <div className="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 className="text-lg font-bold text-[#17302B]">
+                                Summary Tahapan Alokasi Pesanan
+                            </h2>
+                            <p className="text-xs text-stone-500">
+                                Pantau status operasional pesanan warga yang masuk ke RW Anda.
+                            </p>
                         </div>
-                        <div className="text-3xl font-black text-[#2F6B4F] mt-2">
-                            {ringkasan_pesanan.selesai}{' '}
-                            <span className="text-sm font-semibold text-stone-500">alokasi</span>
-                        </div>
-                        <p className="text-xs text-stone-500 mt-2">
-                            Total pengambilan lele yang telah berhasil diselesaikan warga.
-                        </p>
+                        <Link
+                            href={route('admin.orders.index')}
+                            className="text-xs font-bold text-[#2F6B4F] hover:text-[#17302B] inline-flex items-center gap-1"
+                        >
+                            <span>Buka Manajemen Pesanan</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                        {/* 1. Direservasi */}
+                        <Link
+                            href={route('admin.orders.index', { status: 'DIRESERVASI' })}
+                            className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs hover:border-[#17302B] transition-all flex flex-col justify-between"
+                        >
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                                1. Direservasi
+                            </div>
+                            <div className="text-3xl font-black text-sky-900 mt-2">
+                                {ringkasan_pesanan.direservasi}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Menunggu verifikasi bukti bayar / COD
+                            </p>
+                        </Link>
+
+                        {/* 2. Dialihkan */}
+                        <Link
+                            href={route('admin.orders.index', { status: 'DIALIHKAN' })}
+                            className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs hover:border-[#17302B] transition-all flex flex-col justify-between"
+                        >
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                                2. Dialihkan
+                            </div>
+                            <div className="text-3xl font-black text-amber-900 mt-2">
+                                {ringkasan_pesanan.dialihkan}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Digeser ke titik RW alternatif
+                            </p>
+                        </Link>
+
+                        {/* 3. Siap Diambil */}
+                        <Link
+                            href={route('admin.orders.index', { status: 'SIAP_DIAMBIL' })}
+                            className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs hover:border-[#17302B] transition-all flex flex-col justify-between"
+                        >
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                                3. Siap Diambil
+                            </div>
+                            <div className="text-3xl font-black text-emerald-900 mt-2">
+                                {ringkasan_pesanan.siap_diambil}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Lele siap diserahkan ke warga
+                            </p>
+                        </Link>
+
+                        {/* 4. Diambil */}
+                        <Link
+                            href={route('admin.orders.index', { status: 'DIAMBIL' })}
+                            className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs hover:border-[#17302B] transition-all flex flex-col justify-between"
+                        >
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[#2F6B4F]">
+                                4. Diambil
+                            </div>
+                            <div className="text-3xl font-black text-[#17302B] mt-2">
+                                {ringkasan_pesanan.diambil}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Selesai diserahkan ke pembeli
+                            </p>
+                        </Link>
+
+                        {/* 5. Dibatalkan / Direfund */}
+                        <Link
+                            href={route('admin.orders.index', { status: 'DIBATALKAN_REFUND' })}
+                            className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs hover:border-[#17302B] transition-all flex flex-col justify-between col-span-2 sm:col-span-1"
+                        >
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
+                                5. Dibatalkan / Refund
+                            </div>
+                            <div className="text-3xl font-black text-rose-900 mt-2">
+                                {ringkasan_pesanan.dibatalkan_refund}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Ditolak atau dana telah direfund
+                            </p>
+                        </Link>
                     </div>
                 </div>
 

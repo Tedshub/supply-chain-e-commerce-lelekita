@@ -54,7 +54,7 @@ class AlokasiStokTest extends TestCase
             'longitude' => 106.8584,
             'is_active' => true,
             'kontak' => '081234567801',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
         ]);
 
         // RW Jauh: jarak ~4.0 km
@@ -65,7 +65,7 @@ class AlokasiStokTest extends TestCase
             'longitude' => 106.8012,
             'is_active' => true,
             'kontak' => '081234567802',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
         ]);
     }
 

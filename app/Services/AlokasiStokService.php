@@ -27,7 +27,7 @@ class AlokasiStokService
     /**
      * Memproses alokasi stok dan membuat pesanan baru.
      *
-     * @param  array<int, array{product_id: int, qty: int}>  $itemsInput
+     * @param  array<int, array{product_id: int, qty: int, rw_id?: int}>  $itemsInput
      *
      * @throws Exception
      */
@@ -37,15 +37,25 @@ class AlokasiStokService
         float $userLat,
         float $userLon,
         string $alamatSnapshot,
-        ?string $catatan = null
+        ?string $catatan = null,
+        ?int $targetRwId = null
     ): Order {
         if (empty($itemsInput)) {
             throw new Exception('Keranjang belanja kosong.');
         }
 
-        return DB::transaction(function () use ($user, $itemsInput, $userLat, $userLon, $alamatSnapshot, $catatan) {
-            // Ambil seluruh RW aktif dan hitung jaraknya dari lokasi pembeli
-            $daftarRw = $this->hitungJarakService->getRwTerdekat($userLat, $userLon);
+        return DB::transaction(function () use ($user, $itemsInput, $userLat, $userLon, $alamatSnapshot, $catatan, $targetRwId) {
+            // Ambil seluruh RW aktif atau RW spesifik jika ditentukan
+            if ($targetRwId) {
+                $targetRw = Rw::where('id', $targetRwId)->where('is_active', true)->first();
+                if (! $targetRw) {
+                    throw new Exception("RW penyedia dengan ID {$targetRwId} tidak ditemukan atau tidak aktif.");
+                }
+                $targetRw->jarak_km = $this->hitungJarakService->hitung($userLat, $userLon, (float) $targetRw->latitude, (float) $targetRw->longitude);
+                $daftarRw = collect([$targetRw]);
+            } else {
+                $daftarRw = $this->hitungJarakService->getRwTerdekat($userLat, $userLon);
+            }
 
             if ($daftarRw->isEmpty()) {
                 throw new Exception('Maaf, saat ini belum ada RW aktif dalam jangkauan lokasi Anda.');
@@ -104,7 +114,7 @@ class AlokasiStokService
                 'expired_at' => Carbon::now()->addHours($jamKedaluwarsa),
             ]);
 
-            // Untuk setiap item pesanan, lakukan pemenuhan dari RW terdekat dengan lockForUpdate
+            // Untuk setiap item pesanan, lakukan pemenuhan dari RW dengan lockForUpdate
             foreach ($dataItemPesanan as $itemData) {
                 /** @var Product $produk */
                 $produk = $itemData['product'];
@@ -119,7 +129,7 @@ class AlokasiStokService
                     'total_kg' => $itemData['total_kg'],
                 ]);
 
-                // Telusuri RW dari terdekat
+                // Telusuri RW
                 foreach ($daftarRw as $rw) {
                     if ($sisaKebutuhanKg <= 0.0001) {
                         break;
@@ -166,7 +176,7 @@ class AlokasiStokService
                         'order_item_id' => $orderItem->id,
                         'rw_id' => $rw->id,
                         'jumlah_kg' => $jumlahDiambil,
-                        'jarak_km' => $rw->jarak_km,
+                        'jarak_km' => $rw->jarak_km ?? 0.0,
                         'status' => AllocationStatus::Direservasi,
                         'dialokasikan_oleh' => 'sistem',
                     ]);
@@ -174,9 +184,10 @@ class AlokasiStokService
                     $sisaKebutuhanKg = round($sisaKebutuhanKg - $jumlahDiambil, 2);
                 }
 
-                // Jika setelah menelusuri seluruh RW stok masih kurang, batalkan transaksi
+                // Jika stok masih kurang, batalkan transaksi
                 if ($sisaKebutuhanKg > 0.0001) {
-                    throw new Exception("Stok untuk produk {$produk->nama} tidak mencukupi untuk memenuhi pesanan (kekurangan {$sisaKebutuhanKg} kg). Silakan kurangi jumlah pesanan.");
+                    $namaRw = $targetRwId ? 'RW terkait' : 'seluruh kolam RW aktif';
+                    throw new Exception("Stok untuk produk {$produk->nama} di {$namaRw} tidak mencukupi untuk memenuhi pesanan (kekurangan {$sisaKebutuhanKg} kg). Silakan kurangi jumlah pesanan.");
                 }
             }
 
@@ -210,8 +221,8 @@ class AlokasiStokService
                             'jumlah' => $alokasi->jumlah_kg,
                             'referensi_type' => Order::class,
                             'referensi_id' => $order->id,
-                            'catatan' => "Rilis reservasi: {$alasan} ({$order->kode_pesanan})",
-                            'dilakukan_oleh' => null,
+                            'catatan' => "Rilis reservasi: {$alasan} (Pesanan {$order->kode_pesanan})",
+                            'dilakukan_oleh' => $order->user_id,
                         ]);
                     }
 

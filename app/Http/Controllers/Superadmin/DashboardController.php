@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Superadmin;
 
+use App\Enums\AllocationStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
+use App\Models\OrderAllocation;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Rw;
@@ -31,6 +33,18 @@ class DashboardController extends Controller
         $totalPendapatan = (int) Payment::where('status', PaymentStatus::Settlement)->sum('gross_amount');
         $totalPesanan = Order::count();
 
+        // Ringkasan 5 tahapan pesanan lintas RW
+        $ringkasanPesanan = [
+            'direservasi' => OrderAllocation::where('status', AllocationStatus::Direservasi)->count(),
+            'dialihkan' => OrderAllocation::where('status', AllocationStatus::Dialihkan)->count(),
+            'siap_diambil' => OrderAllocation::where('status', AllocationStatus::SiapDiambil)->count(),
+            'diambil' => OrderAllocation::where('status', AllocationStatus::Diambil)->count(),
+            'dibatalkan_refund' => OrderAllocation::where(function ($q) {
+                $q->whereIn('status', [AllocationStatus::Dibatalkan, AllocationStatus::Dirilis])
+                    ->orWhereHas('order.payment', fn ($p) => $p->where('status', PaymentStatus::Refund));
+            })->count(),
+        ];
+
         $pesananTerbaru = Order::with(['user', 'items.product', 'allocations.rw', 'payment'])
             ->latest()
             ->take(6)
@@ -49,6 +63,7 @@ class DashboardController extends Controller
                 'total_pendapatan_format' => 'Rp '.number_format($totalPendapatan, 0, ',', '.'),
                 'total_pesanan' => $totalPesanan,
             ],
+            'ringkasan_pesanan' => $ringkasanPesanan,
             'pesanan_terbaru' => OrderResource::collection($pesananTerbaru),
         ]);
     }

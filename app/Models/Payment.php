@@ -14,17 +14,18 @@ class Payment extends Model
     protected $fillable = [
         'order_id',
         'rw_id',
-        'midtrans_order_id',
-        'snap_token',
         'metode',
+        'gross_amount',
+        'status',
         'bukti_transfer',
         'catatan_admin',
         'dikonfirmasi_oleh',
         'dikonfirmasi_pada',
-        'gross_amount',
-        'status',
-        'payload_notifikasi',
         'paid_at',
+        'bukti_refund',
+        'catatan_refund',
+        'refunded_by',
+        'refunded_at',
     ];
 
     protected function casts(): array
@@ -32,9 +33,9 @@ class Payment extends Model
         return [
             'status' => PaymentStatus::class,
             'gross_amount' => 'integer',
-            'payload_notifikasi' => 'array',
             'paid_at' => 'datetime',
             'dikonfirmasi_pada' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
     }
 
@@ -51,5 +52,10 @@ class Payment extends Model
     public function dikonfirmasiOleh(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dikonfirmasi_oleh');
+    }
+
+    public function refundedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'refunded_by');
     }
 }

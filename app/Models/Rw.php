@@ -17,15 +17,25 @@ class Rw extends Model
         'longitude',
         'is_active',
         'kontak',
-        'jam_pengambilan',
+        'jam_buka',
+        'jam_tutup',
         'deskripsi',
         'nama_bank',
         'nomor_rekening',
         'atas_nama_rekening',
-        'midtrans_merchant_id',
-        'midtrans_client_key',
-        'midtrans_server_key',
     ];
+
+    protected $appends = [
+        'jam_pengambilan',
+    ];
+
+    public function getJamPengambilanAttribute(): string
+    {
+        $buka = $this->jam_buka ? substr((string) $this->jam_buka, 0, 5) : '08:00';
+        $tutup = $this->jam_tutup ? substr((string) $this->jam_tutup, 0, 5) : '17:00';
+
+        return "{$buka} - {$tutup} WIB";
+    }
 
     protected function casts(): array
     {

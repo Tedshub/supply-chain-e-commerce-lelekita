@@ -66,6 +66,6 @@ class OrderAllocation extends Model
 
     public function canBeShifted(): bool
     {
-        return ! in_array($this->status, [AllocationStatus::Diambil, AllocationStatus::Dirilis]);
+        return $this->status === AllocationStatus::Direservasi;
     }
 }

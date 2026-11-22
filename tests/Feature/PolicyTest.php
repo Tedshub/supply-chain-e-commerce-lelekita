@@ -127,7 +127,7 @@ class PolicyTest extends TestCase
             'latitude' => -6.3,
             'longitude' => 106.9,
             'kontak' => '08000',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
         ]);
         $response->assertForbidden();
     }

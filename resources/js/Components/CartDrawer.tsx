@@ -62,16 +62,23 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                                 <ShoppingBag className="w-12 h-12 text-stone-300 mx-auto mb-3" />
                                 <p className="text-stone-600 font-medium">Keranjang belanja Anda masih kosong</p>
                                 <p className="text-xs text-stone-400 mt-1">
-                                    Pilih lele panen segar hari ini dari katalog kami.
+                                    Pilih lele panen segar hari ini dari katalog kolam RW kami.
                                 </p>
                             </div>
                         ) : (
-                            items.map((item) => (
+                            items.map((item, index) => (
                                 <div
-                                    key={item.product_id}
+                                    key={`${item.product_id}-${item.rw_id || index}`}
                                     className="bg-white p-3.5 sm:p-4 rounded-2xl border border-stone-200/80 shadow-xs flex items-center justify-between gap-4"
                                 >
                                     <div className="flex-1">
+                                        {item.rw_nama && (
+                                            <div className="mb-1">
+                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2F6B4F]/10 text-[#2F6B4F]">
+                                                    Penyedia: {item.rw_nama}
+                                                </span>
+                                            </div>
+                                        )}
                                         <h3 className="font-bold text-sm text-[#17302B]">{item.nama}</h3>
                                         <p className="text-xs text-[#2F6B4F] font-semibold mt-0.5">
                                             {item.harga_format} / {item.satuan}
@@ -84,7 +91,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="button"
-                                            onClick={() => ubahQtyKeranjang(item.product_id, item.qty - 1)}
+                                            onClick={() => ubahQtyKeranjang(item.product_id, item.qty - 1, item.rw_id)}
                                             className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold text-stone-700 text-sm transition-colors cursor-pointer"
                                         >
                                             -
@@ -94,7 +101,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                                         </span>
                                         <button
                                             type="button"
-                                            onClick={() => ubahQtyKeranjang(item.product_id, item.qty + 1)}
+                                            onClick={() => ubahQtyKeranjang(item.product_id, item.qty + 1, item.rw_id)}
                                             className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold text-stone-700 text-sm transition-colors cursor-pointer"
                                         >
                                             +

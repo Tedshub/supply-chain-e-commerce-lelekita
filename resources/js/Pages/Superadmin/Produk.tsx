@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import SuperadminLayout from '@/Layouts/SuperadminLayout';
 import { Product } from '@/types';
-import { Fish, Plus, Edit2, X, Check } from 'lucide-react';
+import { Fish, Plus, Edit2, X, Check, Upload, Image as ImageIcon } from 'lucide-react';
 
 interface ProductIndexProps {
     products: {
@@ -15,19 +15,22 @@ export default function ProdukIndex({ products }: ProductIndexProps) {
     const daftarProduk = products.data || [];
     const [modal, setModal] = useState(false);
     const [editProduk, setEditProduk] = useState<Product | null>(null);
+    const [previewGambar, setPreviewGambar] = useState<string | null>(null);
 
-    const { data, setData, post, put, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset } = useForm({
         nama: '',
         deskripsi: '',
         harga: 28000,
         satuan: 'kg',
         kg_per_unit: 1.0,
         label: '',
+        gambar: null as File | null,
     });
 
     const bukaModalTambah = () => {
         reset();
         setEditProduk(null);
+        setPreviewGambar('/lele.png');
         setModal(true);
     };
 
@@ -40,21 +43,40 @@ export default function ProdukIndex({ products }: ProductIndexProps) {
             satuan: p.satuan,
             kg_per_unit: p.kg_per_unit,
             label: p.label || '',
+            gambar: null,
         });
+        setPreviewGambar(p.gambar || '/lele.png');
         setModal(true);
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setData('gambar', file);
+            setPreviewGambar(URL.createObjectURL(file));
+        }
     };
 
     const submitForm = (e: React.FormEvent) => {
         e.preventDefault();
         if (editProduk) {
-            put(route('superadmin.products.update', editProduk.id), {
-                onSuccess: () => {
-                    setModal(false);
-                    reset();
+            router.post(
+                route('superadmin.products.update', editProduk.id),
+                {
+                    ...data,
+                    _method: 'put',
                 },
-            });
+                {
+                    forceFormData: true,
+                    onSuccess: () => {
+                        setModal(false);
+                        reset();
+                    },
+                }
+            );
         } else {
             post(route('superadmin.products.store'), {
+                forceFormData: true,
                 onSuccess: () => {
                     setModal(false);
                     reset();
@@ -101,12 +123,14 @@ export default function ProdukIndex({ products }: ProductIndexProps) {
                             className="bg-white p-6 rounded-3xl border border-[#17302B]/10 shadow-sm flex flex-col justify-between space-y-4"
                         >
                             <div className="space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <div className="w-9 h-9 rounded-xl bg-[#F6F2EA] p-1.5 flex items-center justify-center border border-[#17302B]/10">
-                                        <img src="/icon_lele.png" alt="Produk" className="w-full h-full object-contain" />
-                                    </div>
+                                <div className="w-full h-36 rounded-2xl bg-[#17302B] relative overflow-hidden flex items-center justify-center">
+                                    <img
+                                        src={p.gambar || '/lele.png'}
+                                        alt={p.nama}
+                                        className="w-full h-full object-cover"
+                                    />
                                     {p.label && (
-                                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EE7358] text-white">
+                                        <span className="absolute top-3 left-3 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EE7358] text-white shadow-xs">
                                             {p.label}
                                         </span>
                                     )}
@@ -171,6 +195,40 @@ export default function ProdukIndex({ products }: ProductIndexProps) {
                         </div>
 
                         <form onSubmit={submitForm} className="space-y-4">
+                            {/* Upload Gambar Produk */}
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                                    Foto / Gambar Produk (Penyimpanan Privat)
+                                </label>
+                                <div className="flex items-center gap-4 p-3 rounded-2xl bg-[#F6F2EA]/60 border border-stone-200">
+                                    <div className="w-20 h-20 rounded-xl bg-stone-100 border border-stone-200 overflow-hidden shrink-0 flex items-center justify-center">
+                                        {previewGambar ? (
+                                            <img
+                                                src={previewGambar}
+                                                alt="Preview"
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <ImageIcon className="w-8 h-8 text-stone-400" />
+                                        )}
+                                    </div>
+                                    <div className="flex-1">
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            onChange={handleFileChange}
+                                            className="block w-full text-xs text-stone-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#17302B] file:text-white hover:file:bg-[#2F6B4F] file:cursor-pointer"
+                                        />
+                                        <p className="text-[11px] text-stone-500 mt-1">
+                                            Format: JPG, PNG, WEBP (Maks 3 MB). Disimpan privat di storage/app/private/products.
+                                        </p>
+                                        {errors.gambar && (
+                                            <p className="text-xs text-rose-600 font-semibold mt-1">{errors.gambar}</p>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
                             <div>
                                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
                                     Nama Produk

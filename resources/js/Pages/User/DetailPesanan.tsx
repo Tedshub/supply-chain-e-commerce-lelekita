@@ -22,6 +22,7 @@ import {
     Check,
     ExternalLink,
     X,
+    ArrowRightLeft,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -105,7 +106,8 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
     const isTransfer = !payment?.metode || payment.metode === 'TRANSFER';
     const isCod = payment?.metode === 'COD';
     const isLunas = payment?.status.value === 'SETTLEMENT';
-    const isMenungguKonfirmasi = payment?.status.value === 'MENUNGGU_KONFIRMASI';
+    const isMenungguKonfirmasi =
+        payment?.status.value === 'MENUNGGU_KONFIRMASI' || (isCod && pesanan.status.value === 'MENUNGGU_PEMBAYARAN');
     const isDitolak = payment?.status.value === 'DENY';
     const isDibatalkan = pesanan.status.value === 'DIBATALKAN';
 
@@ -137,7 +139,9 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                             </h1>
                             <span
                                 className={`text-xs font-bold px-3 py-1 rounded-full ${
-                                    pesanan.status.value === 'SELESAI'
+                                    payment?.status?.value === 'REFUND'
+                                        ? 'bg-purple-100 text-purple-800'
+                                        : pesanan.status.value === 'SELESAI'
                                         ? 'bg-emerald-100 text-emerald-800'
                                         : pesanan.status.value === 'SIAP_DIAMBIL'
                                         ? 'bg-green-100 text-green-800 animate-pulse'
@@ -152,7 +156,9 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                         : 'bg-rose-100 text-rose-800'
                                 }`}
                             >
-                                {isDibatalkan
+                                {payment?.status?.value === 'REFUND'
+                                    ? 'Dikembalikan (Refund)'
+                                    : isDibatalkan
                                     ? 'Dibatalkan'
                                     : isMenungguKonfirmasi && pesanan.status.value === 'MENUNGGU_PEMBAYARAN'
                                     ? 'Menunggu Konfirmasi Penjual'
@@ -232,7 +238,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                         <div className="pt-2 border-t border-[#17302B]/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-stone-600">
                                             <div className="flex items-center gap-1.5">
                                                 <Clock className="w-3.5 h-3.5 text-[#2F6B4F]" />
-                                                <span>Buka: {alokasi.rw?.jam_pengambilan}</span>
+                                                <span>Jam: {alokasi.rw?.jam_pengambilan || '08:00 - 17:00 WIB'}</span>
                                             </div>
                                             <div className="flex items-center gap-1.5">
                                                 <Phone className="w-3.5 h-3.5 text-[#2F6B4F]" />
@@ -311,20 +317,20 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                             </div>
                         </div>
 
-                        {/* Card Pembayaran Khusus Transfer / COD */}
+                        {/* Card Pembayaran Khusus Transfer / COD / Refund */}
                         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#17302B]/10 shadow-sm space-y-4">
                             <h3 className="font-bold text-base text-[#17302B] flex items-center gap-2">
-                                {isDibatalkan ? (
-                                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1.5 leading-relaxed">
-                                    <div className="font-bold flex items-center gap-1.5 text-rose-800">
-                                        <AlertCircle className="w-4 h-4" />
-                                        <span>Pesanan Telah Dibatalkan</span>
-                                    </div>
-                                    <p>
-                                        Pesanan ini telah dibatalkan. Reservasi stok lele segar telah dilepaskan kembali ke kolam RW.
-                                    </p>
-                                </div>
-                            ) : isCod ? (
+                                {payment?.status?.value === 'REFUND' ? (
+                                    <>
+                                        <ArrowRightLeft className="w-5 h-5 text-purple-600" />
+                                        <span>Status Refund Pesanan</span>
+                                    </>
+                                ) : isDibatalkan ? (
+                                    <>
+                                        <AlertCircle className="w-5 h-5 text-rose-500" />
+                                        <span>Status Pesanan</span>
+                                    </>
+                                ) : isCod ? (
                                     <>
                                         <Banknote className="w-5 h-5 text-[#2F6B4F]" />
                                         <span>Instruksi Bayar di Tempat (COD)</span>
@@ -337,7 +343,37 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                 )}
                             </h3>
 
-                            {isDibatalkan ? (
+                            {payment?.status?.value === 'REFUND' ? (
+                                <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 text-xs space-y-3 leading-relaxed">
+                                    <div className="font-bold flex items-center gap-1.5 text-purple-800 text-sm">
+                                        <ArrowRightLeft className="w-4 h-4" />
+                                        <span>Dana Telah Dikembalikan (Refund)</span>
+                                    </div>
+                                    <p>
+                                        Admin RW telah memproses pengembalian dana pembayaran untuk pesanan ini. Silakan periksa mutasi rekening Anda.
+                                    </p>
+                                    {payment.catatan_refund && (
+                                        <div className="bg-white/80 p-3 rounded-xl border border-purple-200/60">
+                                            <span className="font-bold text-purple-950">Catatan Admin:</span> "{payment.catatan_refund}"
+                                        </div>
+                                    )}
+                                    {payment.refunded_at && (
+                                        <p className="text-[11px] text-purple-700 font-medium">
+                                            Diproses pada: {payment.refunded_at} {payment.refunded_by ? `oleh ${payment.refunded_by}` : ''}
+                                        </p>
+                                    )}
+                                    {payment.bukti_refund_url && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setPreviewBuktiModal(payment.bukti_refund_url || null)}
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-purple-700 text-white font-bold text-xs hover:bg-purple-800 transition-colors shadow-xs"
+                                        >
+                                            <FileText className="w-3.5 h-3.5" />
+                                            <span>Lihat Bukti Transfer Refund</span>
+                                        </button>
+                                    )}
+                                </div>
+                            ) : isDibatalkan ? (
                                 <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1.5 leading-relaxed">
                                     <div className="font-bold flex items-center gap-1.5 text-rose-800">
                                         <AlertCircle className="w-4 h-4" />
@@ -423,10 +459,12 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
                                             <div className="font-bold text-amber-800 flex items-center gap-1.5">
                                                 <Clock className="w-4 h-4" />
-                                                <span>Menunggu Konfirmasi</span>
+                                                <span>Menunggu Konfirmasi Penjual</span>
                                             </div>
                                             <p>
-                                                Bukti transfer Anda telah dikirim dan sedang diverifikasi oleh penjual. Harap menunggu konfirmasi.
+                                                {isCod
+                                                    ? 'Pesanan dengan metode bayar di tempat (COD) sedang menunggu persetujuan penjual. Harap siapkan uang pas saat pengambilan lele.'
+                                                    : 'Bukti transfer Anda telah dikirim dan sedang diverifikasi oleh penjual. Harap menunggu konfirmasi.'}
                                             </p>
                                         </div>
                                     )}

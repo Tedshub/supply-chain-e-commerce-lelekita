@@ -15,13 +15,55 @@ class PaymentProofController extends Controller
      */
     public function show(Request $request, Payment $payment, ?string $filename = null): Response
     {
+        $this->authorizeAccess($request, $payment);
+
+        abort_unless($payment->bukti_transfer, 404, 'Bukti transfer belum diunggah.');
+
+        $displayFilename = $filename ?: basename($payment->bukti_transfer);
+
+        if (Storage::disk('local')->exists($payment->bukti_transfer)) {
+            return Storage::disk('local')->response($payment->bukti_transfer, $displayFilename);
+        }
+
+        if (Storage::disk('public')->exists($payment->bukti_transfer)) {
+            return Storage::disk('public')->response($payment->bukti_transfer, $displayFilename);
+        }
+
+        abort(404, 'File bukti transfer tidak ditemukan di penyimpanan server.');
+    }
+
+    /**
+     * Tampilkan atau streaming file bukti refund pembayaran oleh Admin RW.
+     */
+    public function showRefund(Request $request, Payment $payment, ?string $filename = null): Response
+    {
+        $this->authorizeAccess($request, $payment);
+
+        abort_unless($payment->bukti_refund, 404, 'Bukti refund belum diunggah.');
+
+        $displayFilename = $filename ?: basename($payment->bukti_refund);
+
+        if (Storage::disk('local')->exists($payment->bukti_refund)) {
+            return Storage::disk('local')->response($payment->bukti_refund, $displayFilename);
+        }
+
+        if (Storage::disk('public')->exists($payment->bukti_refund)) {
+            return Storage::disk('public')->response($payment->bukti_refund, $displayFilename);
+        }
+
+        abort(404, 'File bukti refund tidak ditemukan di penyimpanan server.');
+    }
+
+    protected function authorizeAccess(Request $request, Payment $payment): void
+    {
         $user = $request->user();
         $order = $payment->order;
 
-        // Otorisasi: Superadmin, Admin RW terkait, atau Pembeli pemilik pesanan
         if ($user->role === UserRole::Superadmin) {
-            // Superadmin memiliki akses ke semua bukti pembayaran
-        } elseif ($user->role === UserRole::Admin) {
+            return;
+        }
+
+        if ($user->role === UserRole::Admin) {
             $hasAccess = false;
             if ($user->rw_id && $payment->rw_id === $user->rw_id) {
                 $hasAccess = true;
@@ -29,25 +71,11 @@ class PaymentProofController extends Controller
                 $hasAccess = $order->allocations()->where('rw_id', $user->rw_id)->exists();
             }
 
-            abort_unless($hasAccess, 403, 'Anda tidak memiliki hak akses untuk melihat bukti transfer ini.');
-        } else {
-            abort_unless($order && $order->user_id === $user->id, 403, 'Anda tidak memiliki hak akses untuk melihat bukti transfer ini.');
+            abort_unless($hasAccess, 403, 'Anda tidak memiliki hak akses untuk melihat file ini.');
+
+            return;
         }
 
-        abort_unless($payment->bukti_transfer, 404, 'Bukti transfer belum diunggah.');
-
-        $displayFilename = $filename ?: basename($payment->bukti_transfer);
-
-        // Cari file di disk privat 'local' (storage/app/private)
-        if (Storage::disk('local')->exists($payment->bukti_transfer)) {
-            return Storage::disk('local')->response($payment->bukti_transfer, $displayFilename);
-        }
-
-        // Fallback backward compatibility jika file lama pernah tersimpan di disk 'public'
-        if (Storage::disk('public')->exists($payment->bukti_transfer)) {
-            return Storage::disk('public')->response($payment->bukti_transfer, $displayFilename);
-        }
-
-        abort(404, 'File bukti transfer tidak ditemukan di penyimpanan server.');
+        abort_unless($order && $order->user_id === $user->id, 403, 'Anda tidak memiliki hak akses untuk melihat file ini.');
     }
 }

@@ -29,9 +29,15 @@ interface PesananProps {
     };
     rw_tujuan_list: { data: Rw[] };
     filter_status: string;
+    status_counts?: Record<string, number>;
 }
 
-export default function Pesanan({ allocations, rw_tujuan_list, filter_status }: PesananProps) {
+export default function Pesanan({
+    allocations,
+    rw_tujuan_list,
+    filter_status,
+    status_counts,
+}: PesananProps) {
     const daftarAlokasi = allocations.data || [];
     const daftarRwTujuan = rw_tujuan_list.data || [];
 
@@ -41,9 +47,34 @@ export default function Pesanan({ allocations, rw_tujuan_list, filter_status }: 
     const [modalSelesai, setModalSelesai] = useState<OrderAllocation | null>(null);
     const [modalGeser, setModalGeser] = useState<OrderAllocation | null>(null);
     const [modalTolak, setModalTolak] = useState<OrderAllocation | null>(null);
+    const [modalRefund, setModalRefund] = useState<OrderAllocation | null>(null);
     const [previewBuktiUrl, setPreviewBuktiUrl] = useState<string | null>(null);
     const [catatanTolak, setCatatanTolak] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const {
+        data: dataRefund,
+        setData: setDataRefund,
+        post: postRefund,
+        processing: processingRefund,
+        reset: resetRefund,
+        errors: errorsRefund,
+    } = useForm({
+        bukti_refund: null as File | null,
+        catatan_refund: '',
+    });
+
+    const submitRefund = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!modalRefund) return;
+        postRefund(route('admin.allocations.refund', modalRefund.id), {
+            forceFormData: true,
+            onSuccess: () => {
+                setModalRefund(null);
+                resetRefund();
+            },
+        });
+    };
 
     const { data, setData, post, processing, errors, reset } = useForm({
         rw_tujuan_id: '' as string | number,
@@ -157,20 +188,40 @@ export default function Pesanan({ allocations, rw_tujuan_list, filter_status }: 
                     </div>
 
                     {/* Filter status */}
-                    <div className="flex items-center gap-2">
-                        {['', 'DIRESERVASI', 'SIAP_DIAMBIL', 'DIAMBIL'].map((st) => (
-                            <button
-                                key={st}
-                                onClick={() => handleFilter(st)}
-                                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                                    filter_status === st
-                                        ? 'bg-[#17302B] text-white shadow-xs'
-                                        : 'bg-white text-stone-600 hover:bg-stone-100 border border-stone-200'
-                                }`}
-                            >
-                                {st === '' ? 'Semua' : st.replace('_', ' ')}
-                            </button>
-                        ))}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {[
+                            { key: 'DIRESERVASI', label: 'Direservasi' },
+                            { key: 'DIALIHKAN', label: 'Dialihkan' },
+                            { key: 'SIAP_DIAMBIL', label: 'Siap Diambil' },
+                            { key: 'DIAMBIL', label: 'Diambil' },
+                            { key: 'DIBATALKAN_REFUND', label: 'Dibatalkan / Refund' },
+                        ].map((tab) => {
+                            const count = status_counts?.[tab.key] ?? 0;
+                            const isActive = (filter_status || 'DIRESERVASI') === tab.key;
+
+                            return (
+                                <button
+                                    key={tab.key}
+                                    onClick={() => handleFilter(tab.key)}
+                                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                                        isActive
+                                            ? 'bg-[#17302B] text-white shadow-xs'
+                                            : 'bg-white text-stone-600 hover:bg-stone-100 border border-stone-200'
+                                    }`}
+                                >
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-black min-w-5 text-center leading-none ${
+                                            isActive
+                                                ? 'bg-white/20 text-white'
+                                                : 'bg-stone-100 text-stone-700'
+                                        }`}
+                                    >
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -310,62 +361,87 @@ export default function Pesanan({ allocations, rw_tujuan_list, filter_status }: 
 
                                         {/* Kolom 3: Action Buttons */}
                                         <div className="flex flex-col justify-start md:items-end gap-2 pt-2 md:pt-0">
-                                            {/* Button Konfirmasi Pembayaran Manual */}
-                                            {!isLunas && (
-                                                <div className="flex items-center gap-2">
+                                            {/* TAHAP 1: DIRESERVASI -> HANYA 3 BUTTON: Pembayaran Diterima, Tolak Pembayaran, Geser Lokasi */}
+                                            {alokasi.status.value === 'DIRESERVASI' && (
+                                                <div className="flex flex-wrap items-center gap-2">
                                                     <button
                                                         onClick={() => setModalKonfirmasiBayar(alokasi)}
                                                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95"
-                                                        title="Buka modal konfirmasi pembayaran"
+                                                        title={isCod ? 'Setujui pesanan COD dan langsung alihkan ke tahap siap diambil' : 'Terima pembayaran transfer dan langsung alihkan ke tahap siap diambil'}
                                                     >
                                                         <Check className="w-3.5 h-3.5" />
-                                                        <span>Konfirmasi Pembayaran Diterima</span>
+                                                        <span>{isCod ? 'Setujui Pembayaran COD' : 'Pembayaran Diterima'}</span>
                                                     </button>
 
-                                                    {isTransfer && payment?.bukti_transfer_url && (
-                                                        <button
-                                                            onClick={() => setModalTolak(alokasi)}
-                                                            className="p-2 rounded-full border border-rose-300 text-rose-600 hover:bg-rose-50 transition-colors"
-                                                            title="Tolak Bukti Transfer"
-                                                        >
-                                                            <XCircle className="w-4 h-4" />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {/* Tombol Status Alokasi Fisik */}
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                {alokasi.status.value === 'DIRESERVASI' && (
                                                     <button
-                                                        onClick={() => setModalSiapDiambil(alokasi)}
-                                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2F6B4F] hover:bg-[#17302B] text-white font-bold text-xs shadow-xs transition-all active:scale-95"
+                                                        onClick={() => setModalTolak(alokasi)}
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-300 text-rose-600 hover:bg-rose-50 font-bold text-xs transition-colors active:scale-95"
+                                                        title="Tolak pembayaran dan batalkan pesanan"
                                                     >
-                                                        <CheckCircle2 className="w-3.5 h-3.5" />
-                                                        <span>Tandai Siap Diambil</span>
+                                                        <XCircle className="w-3.5 h-3.5" />
+                                                        <span>Tolak Pembayaran</span>
                                                     </button>
-                                                )}
 
-                                                {alokasi.status.value === 'SIAP_DIAMBIL' && (
-                                                    <button
-                                                        onClick={() => setModalSelesai(alokasi)}
-                                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95"
-                                                    >
-                                                        <CheckCircle2 className="w-3.5 h-3.5" />
-                                                        <span>Selesaikan Pengambilan</span>
-                                                    </button>
-                                                )}
-
-                                                {alokasi.can_be_shifted && (
                                                     <button
                                                         onClick={() => bukaModalGeser(alokasi)}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-300 hover:border-[#EE7358] text-stone-700 hover:text-[#EE7358] font-bold text-xs transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-amber-300 text-amber-700 hover:bg-amber-50 font-bold text-xs transition-colors active:scale-95"
+                                                        title="Geser alokasi ke RW lain"
                                                     >
                                                         <ArrowRightLeft className="w-3.5 h-3.5" />
                                                         <span>Geser Lokasi</span>
                                                     </button>
-                                                )}
-                                            </div>
+                                                </div>
+                                            )}
+
+                                            {/* TAHAP 2: DIALIHKAN -> Hanya info badge */}
+                                            {alokasi.status.value === 'DIALIHKAN' && (
+                                                <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                                                    Telah Dialihkan ke RW Lain
+                                                </span>
+                                            )}
+
+                                            {/* TAHAP 3: SIAP DIAMBIL -> HANYA 1 BUTTON: Selesaikan Pengambilan */}
+                                            {alokasi.status.value === 'SIAP_DIAMBIL' && (
+                                                <button
+                                                    onClick={() => setModalSelesai(alokasi)}
+                                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95"
+                                                >
+                                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                                    <span>Selesaikan Pengambilan</span>
+                                                </button>
+                                            )}
+
+                                            {/* TAHAP 4: DIAMBIL -> HANYA 1 BUTTON: Refund */}
+                                            {alokasi.status.value === 'DIAMBIL' && (
+                                                <button
+                                                    onClick={() => {
+                                                        setModalRefund(alokasi);
+                                                        resetRefund();
+                                                    }}
+                                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-300 font-bold text-xs transition-colors active:scale-95"
+                                                >
+                                                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                                                    <span>Refund</span>
+                                                </button>
+                                            )}
+
+                                            {/* TAHAP 5: DIBATALKAN / REFUND -> Info Status & Bukti Refund */}
+                                            {(alokasi.status.value === 'DIBATALKAN' || alokasi.status.value === 'DIRILIS' || payment?.status.value === 'REFUND') && (
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                                        {payment?.status.value === 'REFUND' ? 'Telah Direfund' : 'Dibatalkan'}
+                                                    </span>
+                                                    {payment?.bukti_refund_url && (
+                                                        <button
+                                                            onClick={() => setPreviewBuktiUrl(payment.bukti_refund_url || null)}
+                                                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 font-bold text-xs hover:bg-purple-100 transition-colors"
+                                                        >
+                                                            <FileText className="w-3 h-3" />
+                                                            <span>Lihat Bukti Refund</span>
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
 
@@ -855,6 +931,86 @@ export default function Pesanan({ allocations, rw_tujuan_list, filter_status }: 
                                     className="px-6 py-2.5 rounded-full bg-[#EE7358] hover:bg-[#e45e41] text-white font-bold text-xs shadow-md transition-all disabled:opacity-50"
                                 >
                                     {processing ? 'Memindahkan...' : 'Konfirmasi Geser Lokasi'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+            {/* MODAL 6: Upload Bukti Refund */}
+            {modalRefund && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+                    <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-stone-200 space-y-5">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <ArrowRightLeft className="w-5 h-5 text-purple-600" />
+                                <h3 className="font-bold text-lg text-[#17302B]">
+                                    Proses Refund / Pengembalian Dana
+                                </h3>
+                            </div>
+                            <button
+                                onClick={() => setModalRefund(null)}
+                                className="p-1 text-stone-400 hover:text-stone-700 rounded-full transition-colors"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 text-xs space-y-1 leading-relaxed">
+                            <div className="font-bold">Pengembalian Dana Pembeli:</div>
+                            <p>
+                                Pesanan <b>{modalRefund.order?.kode_pesanan}</b> ({modalRefund.order?.user?.name}) sejumlah <b>{modalRefund.order?.total_harga_format}</b>.
+                                Silakan transfer kembali dana ke rekening pembeli, lalu unggah bukti transfer refund di bawah ini. Status pesanan akan otomatis dibatalkan dan stok dirilis.
+                            </p>
+                        </div>
+
+                        <form onSubmit={submitRefund} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                                    Unggah Bukti Transfer Refund (Wajib)
+                                </label>
+                                <input
+                                    type="file"
+                                    accept="image/*,application/pdf"
+                                    onChange={(e) => setDataRefund('bukti_refund', e.target.files ? e.target.files[0] : null)}
+                                    className="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200 cursor-pointer"
+                                    required
+                                />
+                                {errorsRefund.bukti_refund && (
+                                    <p className="text-xs text-rose-600 font-semibold mt-1">{errorsRefund.bukti_refund}</p>
+                                )}
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                                    Catatan / Alasan Refund (Opsional)
+                                </label>
+                                <textarea
+                                    value={dataRefund.catatan_refund}
+                                    onChange={(e) => setDataRefund('catatan_refund', e.target.value)}
+                                    rows={2}
+                                    placeholder="Contoh: Stok lele mendadak habis atau pembeli meminta pembatalan..."
+                                    className="w-full rounded-2xl border-stone-200 focus:border-purple-600 focus:ring-purple-600 text-sm"
+                                />
+                                {errorsRefund.catatan_refund && (
+                                    <p className="text-xs text-rose-600 font-semibold mt-1">{errorsRefund.catatan_refund}</p>
+                                )}
+                            </div>
+
+                            <div className="flex items-center justify-end gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setModalRefund(null)}
+                                    className="px-5 py-2.5 rounded-full border border-stone-300 text-stone-700 font-bold text-xs"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={processingRefund}
+                                    className="px-6 py-2.5 rounded-full bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md transition-all disabled:opacity-50"
+                                >
+                                    {processingRefund ? 'Memproses Refund...' : 'Kirim Bukti Refund'}
                                 </button>
                             </div>
                         </form>

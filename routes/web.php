@@ -7,8 +7,8 @@ use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\RwProfileController as AdminRwProfileController;
 use App\Http\Controllers\Admin\StockOpnameController as AdminStockOpnameController;
 use App\Http\Controllers\LandingPageController;
-use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\PaymentProofController;
+use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\AdminController as SuperadminAdminController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
@@ -25,10 +25,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LandingPageController::class, 'index'])->name('home');
 Route::get('/kolam/{rw}', [LandingPageController::class, 'detailKatalogRw'])->name('rw.catalog');
 Route::get('/api/rw-terdekat', [LandingPageController::class, 'cekRwTerdekat'])->name('api.rw_terdekat');
+Route::get('/products/image/{filename}', [ProductImageController::class, 'show'])->name('products.image');
 Route::get('/sitemap.xml', [LandingPageController::class, 'sitemap'])->name('sitemap');
-
-// Webhook Midtrans (No auth & excluded from CSRF)
-Route::post('/midtrans/notification', [MidtransWebhookController::class, 'handle'])->name('midtrans.webhook');
 
 // Dashboard dispatcher based on user role
 Route::get('/dashboard', function (Request $request) {
@@ -45,12 +43,13 @@ Route::get('/dashboard', function (Request $request) {
     return redirect()->route('user.orders.index');
 })->middleware(['auth'])->name('dashboard');
 
-// Profile & Private Payment Proof routes
+// Profile & Private Payment/Refund Proof routes
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::get('/pembayaran/{payment}/bukti/{filename?}', [PaymentProofController::class, 'show'])->name('payments.bukti');
+    Route::get('/pembayaran/{payment}/bukti-refund/{filename?}', [PaymentProofController::class, 'showRefund'])->name('payments.bukti_refund');
 });
 
 // Public Checkout / Halaman Keranjang (bisa dibuka tamu tanpa login)
@@ -71,6 +70,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::post('/alokasi/{alokasi}/konfirmasi-pembayaran', [AdminOrderController::class, 'konfirmasiPembayaran'])->name('allocations.confirm_payment');
     Route::post('/alokasi/{alokasi}/tolak-pembayaran', [AdminOrderController::class, 'tolakPembayaran'])->name('allocations.reject_payment');
+    Route::post('/alokasi/{alokasi}/refund', [AdminOrderController::class, 'prosesRefund'])->name('allocations.refund');
     Route::post('/alokasi/{alokasi}/siap-diambil', [AdminOrderController::class, 'tandaiSiapDiambil'])->name('allocations.ready');
     Route::post('/alokasi/{alokasi}/selesai', [AdminOrderController::class, 'selesaikanPengambilan'])->name('allocations.complete');
     Route::post('/alokasi/{alokasi}/geser', [AdminOrderController::class, 'geser'])->name('allocations.shift');
@@ -98,13 +98,9 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::get('/pembayaran', [SuperadminPaymentController::class, 'index'])->name('payments.index');
     Route::get('/admin-rw', [SuperadminAdminController::class, 'index'])->name('admins.index');
     Route::post('/admin-rw', [SuperadminAdminController::class, 'store'])->name('admins.store');
-    Route::put('/admin-rw/{admin}', [SuperadminAdminController::class, 'update'])->name('admins.update');
-    Route::delete('/admin-rw/{admin}', [SuperadminAdminController::class, 'destroy'])->name('admins.destroy');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/penjualan/excel', [ReportController::class, 'exportPenjualan'])->name('reports.sales_excel');
-    Route::get('/laporan/stok/excel', [ReportController::class, 'exportStokRw'])->name('reports.stock_excel');
-    Route::get('/laporan/penjualan/csv', [ReportController::class, 'exportPenjualan'])->name('reports.sales_csv');
-    Route::get('/laporan/stok/csv', [ReportController::class, 'exportStokRw'])->name('reports.stock_csv');
+    Route::get('/laporan/stok/excel', [ReportController::class, 'exportStokSemuaRw'])->name('reports.stock_excel');
 });
 
 require __DIR__.'/auth.php';

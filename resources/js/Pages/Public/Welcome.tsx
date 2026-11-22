@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 import Navbar from '@/Components/Navbar';
@@ -9,7 +9,7 @@ import FlashMessage from '@/Components/FlashMessage';
 import PetaLeaflet from '@/Components/PetaLeaflet';
 import GpsNotificationBanner from '@/Components/GpsNotificationBanner';
 import { useUserLocation } from '@/Hooks/useUserLocation';
-import { Product, Rw } from '@/types';
+import { Product, Rw, PageProps } from '@/types';
 import {
     MapPin,
     ArrowRight,
@@ -37,6 +37,11 @@ interface WelcomeProps {
 }
 
 export default function Welcome({ products, stats, network_rws }: WelcomeProps) {
+    const { auth } = usePage<PageProps>().props;
+    const isAdminOrSuperadmin = Boolean(
+        auth.user && (auth.user.role === 'admin' || auth.user.role === 'superadmin')
+    );
+
     const [bukaKeranjang, setBukaKeranjang] = useState(false);
     const [pesanLokasi, setPesanLokasi] = useState('');
     const [showAllRw, setShowAllRw] = useState(false);
@@ -128,7 +133,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
         latitude: rw.latitude,
         longitude: rw.longitude,
         title: rw.nama,
-        description: `${rw.alamat} (Buka: ${rw.jam_pengambilan})`,
+        description: `${rw.alamat} (Buka: ${rw.jam_pengambilan || '08:00 - 17:00 WIB'})`,
         badge: 'RW Aktif',
         isUser: false,
     }));
@@ -161,22 +166,20 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
             </Head>
 
             <FlashMessage />
-            <Navbar onBukaKeranjang={() => setBukaKeranjang((prev) => !prev)} />
-            <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
-
-            {/* Banner Pengecekan GPS & Permintaan Akses jika Terputus / Belum Diizinkan (Sticky Diam di Bawah Navbar) */}
-            {(!hasRealGps || isDisconnected) && (
-                <div className="sticky top-16 sm:top-20 z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
-                    <GpsNotificationBanner
-                        hasRealGps={hasRealGps}
-                        isDisconnected={isDisconnected}
-                        permissionState={permissionState}
-                        onRecheck={deteksiLokasiUser}
-                        isLoading={loadingLokasi}
-                        message={statusGpsMessage}
-                    />
-                </div>
+            <Navbar onBukaKeranjang={isAdminOrSuperadmin ? undefined : () => setBukaKeranjang((prev) => !prev)} />
+            {!isAdminOrSuperadmin && (
+                <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
             )}
+
+            {/* Banner Notifikasi Status GPS Sticky di Bawah Navbar */}
+            <GpsNotificationBanner
+                hasRealGps={hasRealGps}
+                isDisconnected={isDisconnected}
+                permissionState={permissionState}
+                onRecheck={deteksiLokasiUser}
+                isLoading={loadingLokasi}
+                message={statusGpsMessage}
+            />
 
             {/* HERO SECTION */}
             <section className="relative overflow-hidden pt-8 pb-16 md:pt-14 md:pb-24">
@@ -343,7 +346,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                     <div className="mt-4 pt-3 border-t border-stone-200/60 grid grid-cols-1 gap-1.5 text-xs text-stone-500">
                                         <div className="flex items-center gap-2">
                                             <Clock className="w-3.5 h-3.5 text-[#2F6B4F] shrink-0" />
-                                            <span>Buka: {rw.jam_pengambilan}</span>
+                                            <span>Jam Layanan: {rw.jam_pengambilan || '08:00 - 17:00 WIB'}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <Phone className="w-3.5 h-3.5 text-[#2F6B4F] shrink-0" />

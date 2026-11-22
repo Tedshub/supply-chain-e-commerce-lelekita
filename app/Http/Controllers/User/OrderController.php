@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckoutRequest;
 use App\Http\Resources\OrderResource;
@@ -41,9 +42,15 @@ class OrderController extends Controller
         ]);
     }
 
-    public function checkout(Request $request): Response
+    public function checkout(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+
+        if ($user && ($user->role === UserRole::Admin || $user->role === UserRole::Superadmin)) {
+            $targetRoute = $user->role === UserRole::Admin ? 'admin.dashboard' : 'superadmin.dashboard';
+
+            return redirect()->route($targetRoute)->with('error', 'Akun Pengelola / Admin tidak dapat melakukan pemesanan.');
+        }
 
         $daftarProduk = Product::where('is_active', true)->get();
         $daftarRw = Rw::where('is_active', true)->get();
@@ -74,47 +81,80 @@ class OrderController extends Controller
                 ]);
             }
 
-            // Lakukan alokasi stok ke RW terdekat
-            $orderBaru = $this->alokasiStokService->alokasikan(
-                $user,
-                $validated['items'],
-                (float) $validated['latitude'],
-                (float) $validated['longitude'],
-                $validated['alamat'],
-                $validated['catatan'] ?? null
-            );
+            $items = $validated['items'];
+            $groupedByRw = [];
 
-            // Simpan file bukti transfer secara privat pada storage/app/private
-            $buktiPath = null;
-            if ($request->hasFile('bukti_transfer')) {
-                $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'local');
+            // Kelompokkan item berdasarkan RW penyedia
+            foreach ($items as $item) {
+                $rwKey = ! empty($item['rw_id']) ? (int) $item['rw_id'] : 'auto';
+                $groupedByRw[$rwKey][] = $item;
             }
 
-            $primaryRw = $orderBaru->allocations->first()?->rw_id;
+            $createdOrders = [];
             $metode = $validated['metode_pembayaran'];
 
-            $statusPembayaran = PaymentStatus::Pending;
-            if ($metode === 'TRANSFER' && $buktiPath) {
-                $statusPembayaran = PaymentStatus::MenungguKonfirmasi;
+            foreach ($groupedByRw as $rwKey => $itemsInGroup) {
+                $rwId = is_numeric($rwKey) ? (int) $rwKey : null;
+                $targetRw = $rwId ? Rw::find($rwId) : null;
+                $alamatSnapshot = $targetRw
+                    ? "{$targetRw->nama} · {$targetRw->alamat} (Jam Operasional: {$targetRw->jam_pengambilan})"
+                    : $validated['alamat'];
+
+                $orderBaru = $this->alokasiStokService->alokasikan(
+                    $user,
+                    $itemsInGroup,
+                    (float) $validated['latitude'],
+                    (float) $validated['longitude'],
+                    $alamatSnapshot,
+                    $validated['catatan'] ?? null,
+                    $rwId
+                );
+
+                // Cek file bukti transfer: periksa kunci spesifik rw (bukti_transfer_{rwId}) atau umum
+                $buktiPath = null;
+                $rwFileKey = $rwId ? "bukti_transfer_{$rwId}" : 'bukti_transfer';
+                if ($request->hasFile($rwFileKey)) {
+                    $buktiPath = $request->file($rwFileKey)->store('bukti_transfer', 'local');
+                } elseif ($request->hasFile('bukti_transfer')) {
+                    $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer', 'local');
+                }
+
+                $primaryRw = $orderBaru->allocations->first()?->rw_id ?? $rwId;
+
+                $statusPembayaran = PaymentStatus::Pending;
+                if ($metode === 'TRANSFER' && $buktiPath) {
+                    $statusPembayaran = PaymentStatus::MenungguKonfirmasi;
+                }
+
+                Payment::create([
+                    'order_id' => $orderBaru->id,
+                    'rw_id' => $primaryRw,
+                    'metode' => $metode,
+                    'bukti_transfer' => $buktiPath,
+                    'gross_amount' => $orderBaru->total_harga,
+                    'status' => $statusPembayaran,
+                ]);
+
+                $createdOrders[] = $orderBaru;
             }
 
-            Payment::create([
-                'order_id' => $orderBaru->id,
-                'rw_id' => $primaryRw,
-                'midtrans_order_id' => 'PAY-'.$orderBaru->kode_pesanan,
-                'metode' => $metode,
-                'bukti_transfer' => $buktiPath,
-                'gross_amount' => $orderBaru->total_harga,
-                'status' => $statusPembayaran,
-            ]);
+            if (count($createdOrders) === 1) {
+                $order = $createdOrders[0];
+                $pesan = $metode === 'COD'
+                    ? "Pesanan {$order->kode_pesanan} berhasil dibuat dengan metode Bayar di Tempat (COD)! Silakan siapkan uang pas saat pengambilan di kolam RW."
+                    : ($order->payment?->bukti_transfer
+                        ? "Pesanan {$order->kode_pesanan} berhasil dibuat dan bukti transfer telah dikirim! Menunggu konfirmasi Admin RW."
+                        : "Pesanan {$order->kode_pesanan} berhasil dibuat! Silakan transfer dan unggah bukti pembayaran.");
 
-            $pesan = $metode === 'COD'
-                ? "Pesanan {$orderBaru->kode_pesanan} berhasil dibuat dengan metode Bayar di Tempat (COD)! Silakan siapkan uang pas saat pengambilan di kolam RW."
-                : ($buktiPath
-                    ? "Pesanan {$orderBaru->kode_pesanan} berhasil dibuat dan bukti transfer telah dikirim! Menunggu konfirmasi Admin RW."
-                    : "Pesanan {$orderBaru->kode_pesanan} berhasil dibuat! Silakan transfer dan unggah bukti pembayaran.");
+                return redirect()->route('user.orders.show', $order->id)->with('success', $pesan);
+            }
 
-            return redirect()->route('user.orders.show', $orderBaru->id)->with('success', $pesan);
+            $kodeList = collect($createdOrders)->pluck('kode_pesanan')->join(', ');
+
+            return redirect()->route('user.orders.index')->with(
+                'success',
+                'Berhasil membuat '.count($createdOrders)." pesanan terpisah untuk masing-masing RW penyedia ({$kodeList}). Silakan lakukan konfirmasi dan unggah bukti transfer per pesanan."
+            );
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -133,6 +173,7 @@ class OrderController extends Controller
             'allocations.pickupLogs.keRw',
             'allocations.pickupLogs.dilakukanOleh',
             'payment.dikonfirmasiOleh',
+            'payment.refundedBy',
         ]);
 
         return Inertia::render('User/DetailPesanan', [
@@ -167,13 +208,11 @@ class OrderController extends Controller
             // Simpan file bukti baru ke storage/app/private via disk 'local'
             $path = $request->file('bukti_transfer')->store('bukti_transfer', 'local');
 
-            $payment = $order->payment;
             if (! $payment) {
                 $primaryRw = $order->allocations->first()?->rw_id;
-                $payment = Payment::create([
+                Payment::create([
                     'order_id' => $order->id,
                     'rw_id' => $primaryRw,
-                    'midtrans_order_id' => 'PAY-'.$order->kode_pesanan,
                     'metode' => 'TRANSFER',
                     'gross_amount' => $order->total_harga,
                     'status' => PaymentStatus::MenungguKonfirmasi,

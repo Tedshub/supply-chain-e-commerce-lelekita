@@ -23,7 +23,8 @@ export default function RwIndex({ rws }: RwIndexProps) {
         latitude: -6.2297,
         longitude: 106.8584,
         kontak: '',
-        jam_pengambilan: '08:00 - 17:00 WIB',
+        jam_buka: '08:00',
+        jam_tutup: '17:00',
         deskripsi: '',
     });
 
@@ -41,7 +42,8 @@ export default function RwIndex({ rws }: RwIndexProps) {
             latitude: rw.latitude,
             longitude: rw.longitude,
             kontak: rw.kontak || '',
-            jam_pengambilan: rw.jam_pengambilan || '08:00 - 17:00 WIB',
+            jam_buka: (rw.jam_buka || '08:00').slice(0, 5),
+            jam_tutup: (rw.jam_tutup || '17:00').slice(0, 5),
             deskripsi: rw.deskripsi || '',
         });
         setModalTambah(true);
@@ -208,30 +210,46 @@ export default function RwIndex({ rws }: RwIndexProps) {
                                 {errors.alamat && <p className="text-xs text-rose-600 font-semibold">{errors.alamat}</p>}
                             </div>
 
+                            <div className="space-y-1">
+                                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                                    Kontak (HP/WA)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.kontak}
+                                    onChange={(e) => setData('kontak', e.target.value)}
+                                    className="w-full rounded-2xl border-stone-200 text-sm"
+                                    required
+                                />
+                                {errors.kontak && <p className="text-xs text-rose-600 font-semibold">{errors.kontak}</p>}
+                            </div>
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-                                        Kontak (HP/WA)
+                                        Jam Buka
                                     </label>
                                     <input
-                                        type="text"
-                                        value={data.kontak}
-                                        onChange={(e) => setData('kontak', e.target.value)}
-                                        className="w-full rounded-2xl border-stone-200 text-sm"
+                                        type="time"
+                                        value={data.jam_buka}
+                                        onChange={(e) => setData('jam_buka', e.target.value)}
+                                        className="w-full rounded-2xl border-stone-200 text-sm font-mono font-bold"
                                         required
                                     />
+                                    {errors.jam_buka && <p className="text-xs text-rose-600 font-semibold">{errors.jam_buka}</p>}
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-                                        Jam Pengambilan
+                                        Jam Tutup
                                     </label>
                                     <input
-                                        type="text"
-                                        value={data.jam_pengambilan}
-                                        onChange={(e) => setData('jam_pengambilan', e.target.value)}
-                                        className="w-full rounded-2xl border-stone-200 text-sm"
+                                        type="time"
+                                        value={data.jam_tutup}
+                                        onChange={(e) => setData('jam_tutup', e.target.value)}
+                                        className="w-full rounded-2xl border-stone-200 text-sm font-mono font-bold"
                                         required
                                     />
+                                    {errors.jam_tutup && <p className="text-xs text-rose-600 font-semibold">{errors.jam_tutup}</p>}
                                 </div>
                             </div>
 

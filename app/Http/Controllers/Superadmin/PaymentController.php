@@ -12,7 +12,7 @@ class PaymentController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Payment::with(['order.user', 'order.allocations.rw', 'rw', 'dikonfirmasiOleh'])->latest();
+        $query = Payment::with(['order.user', 'order.allocations.rw', 'rw', 'dikonfirmasiOleh', 'refundedBy'])->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
@@ -66,6 +66,15 @@ class PaymentController extends Controller
                     'dikonfirmasi_pada' => $p->dikonfirmasi_pada ? $p->dikonfirmasi_pada->format('d M Y H:i') : null,
                     'catatan_admin' => $p->catatan_admin,
                     'paid_at' => $p->paid_at ? $p->paid_at->format('d M Y H:i') : null,
+                    'bukti_refund_url' => $p->bukti_refund
+                        ? route('payments.bukti_refund', [
+                            'payment' => $p->id,
+                            'filename' => basename($p->bukti_refund),
+                        ])
+                        : null,
+                    'catatan_refund' => $p->catatan_refund,
+                    'refunded_at' => $p->refunded_at ? $p->refunded_at->format('d M Y H:i') : null,
+                    'refunded_by_nama' => $p->refundedBy?->name,
                     'created_at' => $p->created_at->format('d M Y H:i'),
                 ];
             }),

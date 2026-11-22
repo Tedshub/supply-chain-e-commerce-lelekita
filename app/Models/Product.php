@@ -22,13 +22,33 @@ class Product extends Model
         'is_active',
     ];
 
-    protected function casts(): array
+    protected $casts = [
+        'harga' => 'integer',
+        'kg_per_unit' => 'float',
+        'is_active' => 'boolean',
+    ];
+
+    protected $appends = [
+        'gambar_url',
+    ];
+
+    public function getGambarUrlAttribute(): string
     {
-        return [
-            'harga' => 'integer',
-            'kg_per_unit' => 'float',
-            'is_active' => 'boolean',
-        ];
+        if ($this->gambar) {
+            if (str_starts_with($this->gambar, 'http://') || str_starts_with($this->gambar, 'https://')) {
+                return $this->gambar;
+            }
+            if (str_starts_with($this->gambar, 'products/')) {
+                return route('products.image', basename($this->gambar));
+            }
+            if (file_exists(storage_path('app/private/products/'.basename($this->gambar)))) {
+                return route('products.image', basename($this->gambar));
+            }
+
+            return $this->gambar;
+        }
+
+        return route('products.image', 'lele.png');
     }
 
     public function rwStocks(): HasMany

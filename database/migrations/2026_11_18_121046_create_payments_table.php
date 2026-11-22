@@ -14,16 +14,23 @@ return new class extends Migration
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
-            $table->string('midtrans_order_id')->unique();
-            $table->string('snap_token')->nullable();
+            $table->foreignId('rw_id')->nullable()->constrained('rws')->nullOnDelete();
             $table->string('metode')->nullable();
             $table->unsignedBigInteger('gross_amount');
             $table->string('status')->default('PENDING');
-            $table->json('payload_notifikasi')->nullable();
+            $table->string('bukti_transfer')->nullable();
+            $table->text('catatan_admin')->nullable();
+            $table->foreignId('dikonfirmasi_oleh')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('dikonfirmasi_pada')->nullable();
             $table->timestamp('paid_at')->nullable();
+            $table->string('bukti_refund')->nullable();
+            $table->text('catatan_refund')->nullable();
+            $table->foreignId('refunded_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('refunded_at')->nullable();
             $table->timestamps();
 
             $table->index(['order_id', 'status']);
+            $table->index(['rw_id', 'status']);
         });
     }
 

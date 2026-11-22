@@ -23,10 +23,17 @@ interface SuperadminDashboardProps {
         total_pendapatan_format: string;
         total_pesanan: number;
     };
+    ringkasan_pesanan: {
+        direservasi: number;
+        dialihkan: number;
+        siap_diambil: number;
+        diambil: number;
+        dibatalkan_refund: number;
+    };
     pesanan_terbaru: { data: Order[] };
 }
 
-export default function Dashboard({ stats, pesanan_terbaru }: SuperadminDashboardProps) {
+export default function Dashboard({ stats, ringkasan_pesanan, pesanan_terbaru }: SuperadminDashboardProps) {
     const daftarPesanan = pesanan_terbaru.data || [];
 
     return (
@@ -44,18 +51,101 @@ export default function Dashboard({ stats, pesanan_terbaru }: SuperadminDashboar
                             Dashboard Superadmin
                         </h1>
                         <p className="text-sm text-stone-600 mt-1">
-                            Ringkasan seluruh jaringan RW, stok terpusat, performa pesanan, dan arus pembayaran Midtrans.
+                            Ringkasan seluruh jaringan RW, stok terpusat, performa transaksi pesanan, dan verifikasi pembayaran.
                         </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <a
-                            href={route('superadmin.reports.sales_csv')}
+                        <Link
+                            href={route('superadmin.reports.index')}
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-stone-200 text-xs font-bold text-[#17302B] hover:border-[#2F6B4F] shadow-xs transition-colors"
                         >
                             <FileSpreadsheet className="w-3.5 h-3.5 text-[#2F6B4F]" />
-                            <span>Export Laporan CSV</span>
-                        </a>
+                            <span>Rekap & Laporan Excel</span>
+                        </Link>
+                    </div>
+                </div>
+
+                {/* 5 Summary Tahapan Pesanan Lintas RW */}
+                <div>
+                    <div className="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 className="text-lg font-bold text-[#17302B]">
+                                Summary Tahapan Pesanan Lintas RW
+                            </h2>
+                            <p className="text-xs text-stone-500">
+                                Pantau distribusi seluruh alokasi pesanan lele di semua titik kolam RW.
+                            </p>
+                        </div>
+                        <Link
+                            href={route('superadmin.orders.index')}
+                            className="text-xs font-bold text-[#2F6B4F] hover:text-[#17302B] inline-flex items-center gap-1"
+                        >
+                            <span>Lihat Semua Pesanan</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                        <div className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs flex flex-col justify-between">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                                1. Direservasi
+                            </div>
+                            <div className="text-3xl font-black text-sky-900 mt-2">
+                                {ringkasan_pesanan?.direservasi || 0}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Menunggu verifikasi pembayaran / COD
+                            </p>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs flex flex-col justify-between">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                                2. Dialihkan
+                            </div>
+                            <div className="text-3xl font-black text-amber-900 mt-2">
+                                {ringkasan_pesanan?.dialihkan || 0}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Dialihkan ke RW alternatif
+                            </p>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs flex flex-col justify-between">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                                3. Siap Diambil
+                            </div>
+                            <div className="text-3xl font-black text-emerald-900 mt-2">
+                                {ringkasan_pesanan?.siap_diambil || 0}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Lele siap diambil di titik kolam
+                            </p>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs flex flex-col justify-between">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[#2F6B4F]">
+                                4. Diambil
+                            </div>
+                            <div className="text-3xl font-black text-[#17302B] mt-2">
+                                {ringkasan_pesanan?.diambil || 0}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Selesai diserahkan ke pembeli
+                            </p>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-3xl border border-[#17302B]/10 shadow-xs flex flex-col justify-between col-span-2 sm:col-span-1">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
+                                5. Dibatalkan / Refund
+                            </div>
+                            <div className="text-3xl font-black text-rose-900 mt-2">
+                                {ringkasan_pesanan?.dibatalkan_refund || 0}
+                            </div>
+                            <p className="text-[11px] text-stone-500 mt-2">
+                                Ditolak atau dana telah direfund
+                            </p>
+                        </div>
                     </div>
                 </div>
 

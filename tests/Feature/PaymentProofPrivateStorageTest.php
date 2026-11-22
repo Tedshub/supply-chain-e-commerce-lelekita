@@ -52,7 +52,7 @@ class PaymentProofPrivateStorageTest extends TestCase
             'longitude' => 110.3792,
             'is_active' => true,
             'kontak' => '081234567890',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
         ]);
 
         $this->rwLain = Rw::create([
@@ -62,7 +62,7 @@ class PaymentProofPrivateStorageTest extends TestCase
             'longitude' => 110.3800,
             'is_active' => true,
             'kontak' => '081987654321',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
         ]);
 
         $this->pembeli = User::factory()->create([

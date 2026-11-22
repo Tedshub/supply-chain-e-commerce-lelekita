@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AllocationStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GeserLokasiRequest;
@@ -10,6 +11,7 @@ use App\Http\Resources\RwResource;
 use App\Models\OrderAllocation;
 use App\Models\Payment;
 use App\Models\Rw;
+use App\Services\AlokasiStokService;
 use App\Services\PengalihanLokasiService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +23,8 @@ use Inertia\Response;
 class OrderController extends Controller
 {
     public function __construct(
-        protected PengalihanLokasiService $pengalihanLokasiService
+        protected PengalihanLokasiService $pengalihanLokasiService,
+        protected AlokasiStokService $alokasiStokService
     ) {}
 
     public function index(Request $request): Response
@@ -33,6 +36,7 @@ class OrderController extends Controller
             ->with([
                 'order.user',
                 'order.payment.dikonfirmasiOleh',
+                'order.payment.refundedBy',
                 'orderItem.product',
                 'rw',
                 'dialihkanDariRw',
@@ -41,11 +45,34 @@ class OrderController extends Controller
                 'pickupLogs.dilakukanOleh',
             ]);
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->query('status'));
+        $statusFilter = $request->query('status', 'DIRESERVASI');
+        if (! in_array($statusFilter, ['DIRESERVASI', 'DIALIHKAN', 'SIAP_DIAMBIL', 'DIAMBIL', 'DIBATALKAN_REFUND'])) {
+            $statusFilter = 'DIRESERVASI';
+        }
+
+        if ($statusFilter === 'DIBATALKAN_REFUND') {
+            $query->where(function ($q) {
+                $q->whereIn('status', [AllocationStatus::Dibatalkan, AllocationStatus::Dirilis])
+                    ->orWhereHas('order.payment', fn ($p) => $p->where('status', PaymentStatus::Refund));
+            });
+        } else {
+            $query->where('status', $statusFilter);
         }
 
         $daftarAlokasi = $query->latest()->paginate(10);
+
+        // Hitung jumlah pesanan untuk setiap filter tahapan di RW ini
+        $statusCounts = [
+            'DIRESERVASI' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::Direservasi)->count(),
+            'DIALIHKAN' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::Dialihkan)->count(),
+            'SIAP_DIAMBIL' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::SiapDiambil)->count(),
+            'DIAMBIL' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::Diambil)->count(),
+            'DIBATALKAN_REFUND' => OrderAllocation::where('rw_id', $rwId)
+                ->where(function ($q) {
+                    $q->whereIn('status', [AllocationStatus::Dibatalkan, AllocationStatus::Dirilis])
+                        ->orWhereHas('order.payment', fn ($p) => $p->where('status', PaymentStatus::Refund));
+                })->count(),
+        ];
 
         // Ambil daftar RW aktif lain yang bisa menjadi tujuan pergeseran
         $daftarRwTujuan = Rw::where('is_active', true)
@@ -56,7 +83,8 @@ class OrderController extends Controller
         return Inertia::render('Admin/Pesanan', [
             'allocations' => OrderAllocationResource::collection($daftarAlokasi),
             'rw_tujuan_list' => RwResource::collection($daftarRwTujuan),
-            'filter_status' => $request->query('status', ''),
+            'filter_status' => $statusFilter,
+            'status_counts' => $statusCounts,
         ]);
     }
 
@@ -72,7 +100,6 @@ class OrderController extends Controller
                 Payment::create([
                     'order_id' => $order->id,
                     'rw_id' => $alokasi->rw_id,
-                    'midtrans_order_id' => 'PAY-'.$order->kode_pesanan,
                     'metode' => 'COD',
                     'gross_amount' => $order->total_harga,
                     'status' => PaymentStatus::Settlement,
@@ -89,9 +116,11 @@ class OrderController extends Controller
                 ]);
             }
 
-            $order->markAsDibayar();
+            // Pembayaran diterima: pesanan dan alokasi langsung menuju tahap SIAP_DIAMBIL
+            $order->markAsSiapDiambil();
+            $alokasi->update(['status' => AllocationStatus::SiapDiambil]);
 
-            return back()->with('success', "Pembayaran untuk pesanan {$order->kode_pesanan} berhasil dikonfirmasi lunas.");
+            return back()->with('success', "Pembayaran untuk pesanan {$order->kode_pesanan} diterima. Pesanan langsung masuk ke tahap Siap Diambil.");
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -116,7 +145,65 @@ class OrderController extends Controller
                 ]);
             }
 
-            return back()->with('success', "Bukti pembayaran pesanan {$order->kode_pesanan} ditolak. Pembeli dapat mengunggah bukti baru.");
+            // Pembayaran ditolak: pesanan dan alokasi masuk ke DIBATALKAN dan reservasi dirilis
+            $alokasi->update(['status' => AllocationStatus::Dibatalkan]);
+            $order->markAsDibatalkan();
+            $this->alokasiStokService->rilisReservasi($order, 'Pembayaran ditolak: '.($request->input('catatan') ?: 'Bukti transfer tidak valid'));
+
+            return back()->with('success', "Pembayaran pesanan {$order->kode_pesanan} ditolak. Pesanan masuk ke tahap Dibatalkan dan reservasi stok telah dirilis.");
+        } catch (Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function prosesRefund(Request $request, OrderAllocation $alokasi): RedirectResponse
+    {
+        Gate::authorize('updateStatus', $alokasi);
+
+        $request->validate([
+            'bukti_refund' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'catatan_refund' => ['nullable', 'string', 'max:500'],
+        ], [
+            'bukti_refund.required' => 'Pilih file bukti pengembalian dana (refund) terlebih dahulu.',
+            'bukti_refund.mimes' => 'Bukti refund harus berformat JPG, JPEG, PNG, atau PDF.',
+            'bukti_refund.max' => 'Ukuran file bukti refund maksimal 2 MB.',
+        ]);
+
+        try {
+            $order = $alokasi->order;
+            $payment = $order->payment;
+
+            $path = $request->file('bukti_refund')->store('bukti_refund', 'local');
+
+            if ($payment) {
+                $payment->update([
+                    'status' => PaymentStatus::Refund,
+                    'bukti_refund' => $path,
+                    'catatan_refund' => $request->input('catatan_refund', 'Pengembalian dana (refund) telah dikirim oleh Admin RW.'),
+                    'refunded_by' => $request->user()->id,
+                    'refunded_at' => now(),
+                ]);
+            } else {
+                Payment::create([
+                    'order_id' => $order->id,
+                    'rw_id' => $alokasi->rw_id,
+                    'metode' => 'TRANSFER',
+                    'gross_amount' => $order->total_harga,
+                    'status' => PaymentStatus::Refund,
+                    'bukti_refund' => $path,
+                    'catatan_refund' => $request->input('catatan_refund', 'Pengembalian dana (refund) telah dikirim oleh Admin RW.'),
+                    'refunded_by' => $request->user()->id,
+                    'refunded_at' => now(),
+                ]);
+            }
+
+            $alokasi->update(['status' => AllocationStatus::Dibatalkan]);
+            $order->markAsDibatalkan();
+            if ($alokasi->status === AllocationStatus::Direservasi) {
+                $this->alokasiStokService->rilisReservasi($order, 'Pesanan di-refund oleh Admin RW');
+            }
+
+            return back()->with('success', "Proses refund pesanan {$order->kode_pesanan} berhasil diproses dan bukti transfer refund telah diunggah. Alokasi masuk ke tahap Dibatalkan/Refund.");
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
         }

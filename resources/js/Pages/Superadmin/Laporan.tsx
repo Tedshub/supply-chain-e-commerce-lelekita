@@ -30,10 +30,17 @@ interface Props {
         total_pesanan_aktif: number;
         total_rw: number;
     };
+    ringkasan_status?: {
+        direservasi: number;
+        dialihkan: number;
+        siap_diambil: number;
+        diambil: number;
+        dibatalkan_refund: number;
+    };
     stok_rw: RwStokItem[];
 }
 
-export default function LaporanIndex({ ringkasan, stok_rw }: Props) {
+export default function LaporanIndex({ ringkasan, ringkasan_status, stok_rw }: Props) {
     const [modalExport, setModalExport] = useState<{
         open: boolean;
         title: string;
@@ -165,6 +172,42 @@ export default function LaporanIndex({ ringkasan, stok_rw }: Props) {
                         <div className="text-[11px] text-gray-400 mt-1">Kelompok kolam terdaftar</div>
                     </div>
                 </div>
+
+                {/* Summary 5 Tahapan Status Pesanan Lintas RW */}
+                {ringkasan_status && (
+                    <div>
+                        <h2 className="text-sm font-bold text-[#17302B] uppercase tracking-wider mb-3">
+                            Distribusi Status Seluruh Pesanan Lintas RW
+                        </h2>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div className="bg-white p-4 rounded-2xl border border-[#17302B]/10 shadow-xs">
+                                <span className="text-[11px] font-bold text-sky-700 uppercase">1. Direservasi</span>
+                                <div className="text-2xl font-black text-sky-950 mt-1">{ringkasan_status.direservasi}</div>
+                                <div className="text-[10px] text-stone-500 mt-0.5">Menunggu konfirmasi bayar</div>
+                            </div>
+                            <div className="bg-white p-4 rounded-2xl border border-[#17302B]/10 shadow-xs">
+                                <span className="text-[11px] font-bold text-amber-700 uppercase">2. Dialihkan</span>
+                                <div className="text-2xl font-black text-amber-950 mt-1">{ringkasan_status.dialihkan}</div>
+                                <div className="text-[10px] text-stone-500 mt-0.5">Dialihkan ke RW lain</div>
+                            </div>
+                            <div className="bg-white p-4 rounded-2xl border border-[#17302B]/10 shadow-xs">
+                                <span className="text-[11px] font-bold text-emerald-700 uppercase">3. Siap Diambil</span>
+                                <div className="text-2xl font-black text-emerald-950 mt-1">{ringkasan_status.siap_diambil}</div>
+                                <div className="text-[10px] text-stone-500 mt-0.5">Siap di titik kolam</div>
+                            </div>
+                            <div className="bg-white p-4 rounded-2xl border border-[#17302B]/10 shadow-xs">
+                                <span className="text-[11px] font-bold text-[#2F6B4F] uppercase">4. Diambil</span>
+                                <div className="text-2xl font-black text-[#17302B] mt-1">{ringkasan_status.diambil}</div>
+                                <div className="text-[10px] text-stone-500 mt-0.5">Selesai diambil pembeli</div>
+                            </div>
+                            <div className="bg-white p-4 rounded-2xl border border-[#17302B]/10 shadow-xs col-span-2 sm:col-span-1">
+                                <span className="text-[11px] font-bold text-rose-700 uppercase">5. Dibatalkan / Refund</span>
+                                <div className="text-2xl font-black text-rose-950 mt-1">{ringkasan_status.dibatalkan_refund}</div>
+                                <div className="text-[10px] text-stone-500 mt-0.5">Dibatalkan atau direfund</div>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Table Ringkasan Stok per RW */}
                 <div className="bg-white rounded-2xl border border-[#17302B]/10 shadow-sm overflow-hidden">

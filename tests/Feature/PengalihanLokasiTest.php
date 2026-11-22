@@ -56,7 +56,7 @@ class PengalihanLokasiTest extends TestCase
             'longitude' => 106.8585,
             'is_active' => true,
             'kontak' => '0811111111',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
         ]);
 
         $this->rwTujuan = Rw::create([
@@ -66,7 +66,7 @@ class PengalihanLokasiTest extends TestCase
             'longitude' => 106.8650,
             'is_active' => true,
             'kontak' => '0822222222',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
         ]);
 
         $this->adminRwAsal = User::factory()->create([

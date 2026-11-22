@@ -33,6 +33,10 @@ interface DetailKatalogRWProps {
 
 export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatalogRWProps) {
     const { auth } = usePage<PageProps>().props;
+    const isAdminOrSuperadmin = Boolean(
+        auth.user && (auth.user.role === 'admin' || auth.user.role === 'superadmin')
+    );
+
     const dataRw = rw.data;
     const daftarProduk = products.data || [];
     const daftarRwLain = other_rws.data || [];
@@ -81,7 +85,20 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
     }, [dataRw]);
 
     const handleTambahKeranjang = (produk: Product) => {
-        tambahKeKeranjang(produk, 1);
+        if (isAdminOrSuperadmin) {
+            return;
+        }
+
+        tambahKeKeranjang(produk, 1, {
+            id: dataRw.id,
+            nama: dataRw.nama,
+            alamat: dataRw.alamat,
+            kontak: dataRw.kontak,
+            jam_pengambilan: dataRw.jam_pengambilan,
+            nama_bank: dataRw.nama_bank || undefined,
+            nomor_rekening: dataRw.nomor_rekening || undefined,
+            atas_nama_rekening: dataRw.atas_nama_rekening || undefined,
+        });
         setBukaKeranjang(true);
     };
 
@@ -93,7 +110,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                 latitude: dataRw.latitude,
                 longitude: dataRw.longitude,
                 title: dataRw.nama,
-                description: `${dataRw.alamat} (Buka: ${dataRw.jam_pengambilan})`,
+                description: `${dataRw.alamat} (Jam Operasional: ${dataRw.jam_pengambilan || '08:00 - 17:00 WIB'})`,
                 badge: 'Titik Kolam RW',
                 isUser: false,
             },
@@ -120,7 +137,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                 <title>{`Katalog Lele Segar ${dataRw.nama} — LeleKita`}</title>
                 <meta
                     name="description"
-                    content={`Pesan lele segar bioflok langsung dari ${dataRw.nama}. Lokasi: ${dataRw.alamat}. Jam pengambilan: ${dataRw.jam_pengambilan}. Cek ketersediaan stok lele hari ini!`}
+                    content={`Pesan lele segar bioflok langsung dari ${dataRw.nama}. Lokasi: ${dataRw.alamat}. Jam pengambilan: ${dataRw.jam_pengambilan || '08:00 - 17:00 WIB'}. Cek ketersediaan stok lele hari ini!`}
                 />
                 <meta property="og:title" content={`Katalog Lele Segar ${dataRw.nama} — LeleKita`} />
                 <meta
@@ -130,22 +147,20 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
             </Head>
 
             <FlashMessage />
-            <Navbar onBukaKeranjang={() => setBukaKeranjang((prev) => !prev)} />
-            <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
-
-            {/* Banner Pengecekan GPS Sticky di Bawah Navbar */}
-            {(!hasRealGps || isDisconnected) && (
-                <div className="sticky top-16 sm:top-20 z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
-                    <GpsNotificationBanner
-                        hasRealGps={hasRealGps}
-                        isDisconnected={isDisconnected}
-                        permissionState={permissionState}
-                        onRecheck={deteksiLokasiGps}
-                        isLoading={loadingLokasi}
-                        message={pesanLokasi}
-                    />
-                </div>
+            <Navbar onBukaKeranjang={isAdminOrSuperadmin ? undefined : () => setBukaKeranjang((prev) => !prev)} />
+            {!isAdminOrSuperadmin && (
+                <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
             )}
+
+            {/* Banner Notifikasi Status GPS Sticky di Bawah Navbar */}
+            <GpsNotificationBanner
+                hasRealGps={hasRealGps}
+                isDisconnected={isDisconnected}
+                permissionState={permissionState}
+                onRecheck={deteksiLokasiGps}
+                isLoading={loadingLokasi}
+                message={pesanLokasi}
+            />
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
 
@@ -196,7 +211,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                                     <Clock className="w-5 h-5 text-[#2F6B4F] shrink-0" />
                                     <div>
                                         <div className="font-bold text-stone-800">Jam Pengambilan:</div>
-                                        <div className="text-stone-600">{dataRw.jam_pengambilan}</div>
+                                        <div className="text-stone-600">{dataRw.jam_pengambilan || '08:00 - 17:00 WIB'}</div>
                                     </div>
                                 </div>
 
@@ -288,6 +303,16 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                         </div>
                     </div>
 
+                    {/* Notice Akun Admin / Superadmin */}
+                    {isAdminOrSuperadmin && (
+                        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center gap-3 shadow-xs">
+                            <span className="w-5 h-5 rounded-full bg-amber-200 text-amber-900 font-bold flex items-center justify-center shrink-0 text-xs">!</span>
+                            <span>
+                                Anda sedang masuk sebagai <b>{auth.user?.role === 'admin' ? 'Admin RW' : 'Superadmin'}</b>. Penambahan produk ke keranjang dinonaktifkan karena pemesanan hanya dapat dilakukan oleh akun <b>Pembeli</b>.
+                            </span>
+                        </div>
+                    )}
+
                     {/* Grid Produk */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
                         {daftarProduk.map((produk) => {
@@ -345,18 +370,27 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                                             </div>
                                         </div>
 
-                                        <button
-                                            onClick={() => handleTambahKeranjang(produk)}
-                                            disabled={!isTersedia}
-                                            className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
-                                                isTersedia
-                                                    ? 'bg-[#17302B] hover:bg-[#2F6B4F] text-white'
-                                                    : 'bg-stone-300 text-stone-500 cursor-not-allowed opacity-60'
-                                            }`}
-                                        >
-                                            <ShoppingBag className="w-4 h-4" />
-                                            <span>{isTersedia ? 'Tambah ke Keranjang +' : 'Stok Habis'}</span>
-                                        </button>
+                                        {isAdminOrSuperadmin ? (
+                                            <span
+                                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed"
+                                                title="Pemesanan hanya dapat dilakukan oleh akun Pembeli"
+                                            >
+                                                Mode {auth.user?.role === 'admin' ? 'Admin RW' : 'Superadmin'}
+                                            </span>
+                                        ) : (
+                                            <button
+                                                onClick={() => handleTambahKeranjang(produk)}
+                                                disabled={!isTersedia}
+                                                className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95 ${
+                                                    isTersedia
+                                                        ? 'bg-[#17302B] hover:bg-[#2F6B4F] text-white cursor-pointer'
+                                                        : 'bg-stone-300 text-stone-500 cursor-not-allowed opacity-60'
+                                                }`}
+                                            >
+                                                <ShoppingBag className="w-4 h-4" />
+                                                <span>{isTersedia ? 'Tambah ke Keranjang +' : 'Stok Habis'}</span>
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             );
@@ -394,7 +428,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                                     <div>
                                         <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
                                             <span className="font-semibold text-[#2F6B4F]">Kolam Bioflok</span>
-                                            <span>Buka: {other.jam_pengambilan}</span>
+                                            <span>Jam: {other.jam_pengambilan || '08:00 - 17:00 WIB'}</span>
                                         </div>
                                         <h4 className="font-extrabold text-sm text-[#17302B] group-hover:text-[#2F6B4F] transition-colors">
                                             {other.nama}

@@ -24,7 +24,7 @@ class ProductResource extends JsonResource
             'satuan' => $this->satuan,
             'kg_per_unit' => (float) $this->kg_per_unit,
             'label' => $this->label,
-            'gambar' => $this->gambar,
+            'gambar' => $this->gambar_url,
             'is_active' => (bool) $this->is_active,
             'total_stok_tersedia' => $this->totalStokTersedia(),
         ];

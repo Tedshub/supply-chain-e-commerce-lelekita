@@ -50,7 +50,8 @@ class RegisteredUserController extends Controller
                 'no_hp' => 'required|string|max:30',
                 'nama_rw' => 'required|string|max:255',
                 'alamat_rw' => 'required|string|max:500',
-                'jam_pengambilan' => 'nullable|string|max:100',
+                'jam_buka' => 'nullable|regex:/^\d{2}:\d{2}(:\d{2})?$/',
+                'jam_tutup' => 'nullable|regex:/^\d{2}:\d{2}(:\d{2})?$/',
                 'latitude' => 'nullable|numeric|between:-90,90',
                 'longitude' => 'nullable|numeric|between:-180,180',
             ]);
@@ -63,7 +64,8 @@ class RegisteredUserController extends Controller
                     'longitude' => $request->longitude ?? 106.8456,
                     'is_active' => true,
                     'kontak' => $request->no_hp,
-                    'jam_pengambilan' => $request->jam_pengambilan ?: '08:00 - 17:00 WIB',
+                    'jam_buka' => $request->jam_buka ?: '08:00:00',
+                    'jam_tutup' => $request->jam_tutup ?: '17:00:00',
                 ]);
 
                 // Inisialisasi stok awal 0 kg untuk semua produk aktif

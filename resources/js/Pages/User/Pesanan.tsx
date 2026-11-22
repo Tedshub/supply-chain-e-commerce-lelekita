@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
@@ -6,6 +6,7 @@ import FlashMessage from '@/Components/FlashMessage';
 import CartDrawer from '@/Components/CartDrawer';
 import { Order } from '@/types';
 import { Package, Clock, ArrowRight, CheckCircle2, AlertCircle, ShoppingBag } from 'lucide-react';
+import { ambilKeranjang, CartItem } from '@/Utils/cart';
 
 interface PesananProps {
     orders: {
@@ -17,6 +18,19 @@ interface PesananProps {
 export default function Pesanan({ orders }: PesananProps) {
     const daftarPesanan = orders.data || [];
     const [bukaKeranjang, setBukaKeranjang] = useState(false);
+    const [jumlahItemKeranjang, setJumlahItemKeranjang] = useState(0);
+
+    const updateJumlahKeranjang = () => {
+        const items = ambilKeranjang();
+        const total = items.reduce((sum: number, item: CartItem) => sum + item.qty, 0);
+        setJumlahItemKeranjang(total);
+    };
+
+    useEffect(() => {
+        updateJumlahKeranjang();
+        window.addEventListener('cart-updated', updateJumlahKeranjang);
+        return () => window.removeEventListener('cart-updated', updateJumlahKeranjang);
+    }, []);
 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans">
@@ -38,13 +52,30 @@ export default function Pesanan({ orders }: PesananProps) {
                         </p>
                     </div>
 
-                    <a
-                        href="/#kolam-rw"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-bold shadow-sm transition-all"
-                    >
-                        <ShoppingBag className="w-4 h-4" />
-                        <span>Pesan Lele Lagi</span>
-                    </a>
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setBukaKeranjang(true)}
+                            className="relative inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-[#17302B]/15 hover:border-[#2F6B4F] text-[#17302B] hover:text-[#2F6B4F] text-xs font-bold shadow-xs transition-all cursor-pointer"
+                            aria-label="Buka Keranjang"
+                        >
+                            <ShoppingBag className="w-4 h-4" />
+                            <span>Keranjang</span>
+                            {jumlahItemKeranjang > 0 && (
+                                <span className="absolute -top-1.5 -right-1.5 bg-[#EE7358] text-white font-black text-[10px] min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center shadow-xs animate-pulse">
+                                    {jumlahItemKeranjang}
+                                </span>
+                            )}
+                        </button>
+
+                        <a
+                            href="/#kolam-rw"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-bold shadow-sm transition-all"
+                        >
+                            <ShoppingBag className="w-4 h-4" />
+                            <span>Pesan Lele Lagi</span>
+                        </a>
+                    </div>
                 </div>
 
                 {daftarPesanan.length === 0 ? (
@@ -54,20 +85,28 @@ export default function Pesanan({ orders }: PesananProps) {
                         <p className="text-xs text-stone-500 mt-1 mb-6">
                             Anda belum pernah melakukan pemesanan lele segar.
                         </p>
-                        <a
-                            href="/#kolam-rw"
-                            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2F6B4F] hover:bg-[#17302B] text-white font-bold text-sm shadow-md transition-all"
-                        >
-                            <span>Mulai Belanja</span>
-                            <ArrowRight className="w-4 h-4" />
-                        </a>
-                        <button
-                            onClick={() => setBukaKeranjang(true)}
-                            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-[#17302B]/15 text-[#17302B] font-bold text-sm shadow-sm hover:bg-[#F6F2EA] transition-all"
-                        >
-                            <ShoppingBag className="w-4 h-4" />
-                            <span>Buka Keranjang</span>
-                        </button>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <a
+                                href="/#kolam-rw"
+                                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2F6B4F] hover:bg-[#17302B] text-white font-bold text-sm shadow-md transition-all"
+                            >
+                                <span>Mulai Belanja</span>
+                                <ArrowRight className="w-4 h-4" />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => setBukaKeranjang(true)}
+                                className="relative inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-[#17302B]/15 text-[#17302B] font-bold text-sm shadow-sm hover:bg-[#F6F2EA] transition-all cursor-pointer"
+                            >
+                                <ShoppingBag className="w-4 h-4" />
+                                <span>Buka Keranjang</span>
+                                {jumlahItemKeranjang > 0 && (
+                                    <span className="absolute -top-1.5 -right-1.5 bg-[#EE7358] text-white font-black text-[10px] min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center shadow-xs">
+                                        {jumlahItemKeranjang}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
                     </div>
                 ) : (
                     <div className="space-y-4">
@@ -77,33 +116,47 @@ export default function Pesanan({ orders }: PesananProps) {
                                 className="bg-white p-6 rounded-3xl border border-[#17302B]/10 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
                             >
                                 <div className="space-y-2">
-                                    <div className="flex items-center gap-3">
-                                        <span className="font-mono font-bold text-sm text-[#17302B]">
-                                            {order.kode_pesanan}
-                                        </span>
-                                        <span
-                                            className={`text-xs font-bold px-3 py-1 rounded-full ${order.status.value === 'SELESAI'
-                                                ? 'bg-emerald-100 text-emerald-800'
-                                                : order.status.value === 'SIAP_DIAMBIL'
-                                                    ? 'bg-green-100 text-green-800 animate-pulse'
-                                                    : order.status.value === 'DIBAYAR'
-                                                        ? 'bg-blue-100 text-blue-800'
-                                                        : order.status.value === 'DIBATALKAN'
+                                    {(() => {
+                                        const isCod = order.payment?.metode === 'COD';
+                                        const isMenungguKonfirmasi =
+                                            (order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' || isCod) &&
+                                            order.status.value === 'MENUNGGU_PEMBAYARAN';
+
+                                        return (
+                                            <div className="flex items-center gap-3">
+                                                <span className="font-mono font-bold text-sm text-[#17302B]">
+                                                    {order.kode_pesanan}
+                                                </span>
+                                                <span
+                                                    className={`text-xs font-bold px-3 py-1 rounded-full ${
+                                                        order.payment?.status?.value === 'REFUND'
+                                                            ? 'bg-purple-100 text-purple-800'
+                                                            : order.status.value === 'SELESAI'
+                                                            ? 'bg-emerald-100 text-emerald-800'
+                                                            : order.status.value === 'SIAP_DIAMBIL'
+                                                            ? 'bg-green-100 text-green-800 animate-pulse'
+                                                            : order.status.value === 'DIBAYAR'
+                                                            ? 'bg-blue-100 text-blue-800'
+                                                            : order.status.value === 'DIBATALKAN'
                                                             ? 'bg-rose-100 text-rose-800'
-                                                            : order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' && order.status.value === 'MENUNGGU_PEMBAYARAN'
-                                                                ? 'bg-amber-100 text-amber-800'
-                                                                : order.status.value === 'MENUNGGU_PEMBAYARAN'
-                                                                    ? 'bg-amber-100 text-amber-800'
-                                                                    : 'bg-rose-100 text-rose-800'
-                                                }`}
-                                        >
-                                            {order.status.value === 'DIBATALKAN'
-                                                ? 'Dibatalkan'
-                                                : order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' && order.status.value === 'MENUNGGU_PEMBAYARAN'
-                                                    ? 'Menunggu Konfirmasi Penjual'
-                                                    : order.status.label}
-                                        </span>
-                                    </div>
+                                                            : isMenungguKonfirmasi
+                                                            ? 'bg-amber-100 text-amber-800'
+                                                            : order.status.value === 'MENUNGGU_PEMBAYARAN'
+                                                            ? 'bg-amber-100 text-amber-800'
+                                                            : 'bg-rose-100 text-rose-800'
+                                                    }`}
+                                                >
+                                                    {order.payment?.status?.value === 'REFUND'
+                                                        ? 'Dikembalikan (Refund)'
+                                                        : order.status.value === 'DIBATALKAN'
+                                                        ? 'Dibatalkan'
+                                                        : isMenungguKonfirmasi
+                                                        ? 'Menunggu Konfirmasi Penjual'
+                                                        : order.status.label}
+                                                </span>
+                                            </div>
+                                        );
+                                    })()}
 
                                     <div className="text-xs text-stone-500">
                                         Dipesan pada: {order.created_at}

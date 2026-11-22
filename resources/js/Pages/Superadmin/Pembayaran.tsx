@@ -20,6 +20,10 @@ interface PaymentData {
     };
     metode: string | null;
     bukti_transfer_url: string | null;
+    bukti_refund_url?: string | null;
+    catatan_refund?: string | null;
+    refunded_at?: string | null;
+    refunded_by_nama?: string | null;
     dikonfirmasi_oleh_nama: string | null;
     dikonfirmasi_pada: string | null;
     catatan_admin: string | null;
@@ -99,6 +103,7 @@ export default function PembayaranIndex({ payments, filters }: PembayaranIndexPr
                         <option value="SETTLEMENT">Lunas / Dikonfirmasi</option>
                         <option value="DENY">Ditolak Admin</option>
                         <option value="CANCEL">Dibatalkan</option>
+                        <option value="REFUND">Dikembalikan (Refund)</option>
                     </select>
 
                     <select
@@ -179,7 +184,9 @@ export default function PembayaranIndex({ payments, filters }: PembayaranIndexPr
                                         <td className="p-4">
                                             <span
                                                 className={`px-2.5 py-1 rounded-full font-bold text-[10px] inline-flex items-center gap-1 ${
-                                                    p.status.value === 'SETTLEMENT'
+                                                    p.status.value === 'REFUND'
+                                                        ? 'bg-purple-100 text-purple-800'
+                                                        : p.status.value === 'SETTLEMENT'
                                                         ? 'bg-emerald-100 text-emerald-800'
                                                         : p.status.value === 'MENUNGGU_KONFIRMASI'
                                                         ? 'bg-blue-100 text-blue-800'
@@ -188,6 +195,7 @@ export default function PembayaranIndex({ payments, filters }: PembayaranIndexPr
                                                         : 'bg-rose-100 text-rose-800'
                                                 }`}
                                             >
+                                                {p.status.value === 'REFUND' && <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />}
                                                 {p.status.value === 'SETTLEMENT' && <CheckCircle className="w-3 h-3 text-emerald-600" />}
                                                 {p.status.value === 'MENUNGGU_KONFIRMASI' && <Clock className="w-3 h-3 text-blue-600 animate-pulse" />}
                                                 {p.status.value === 'PENDING' && <Clock className="w-3 h-3 text-amber-600" />}
@@ -196,26 +204,45 @@ export default function PembayaranIndex({ payments, filters }: PembayaranIndexPr
                                             </span>
                                         </td>
                                         <td className="p-4">
-                                            {p.bukti_transfer_url ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setPreviewBukti({
-                                                            url: p.bukti_transfer_url!,
-                                                            kode: p.kode_pesanan || '',
-                                                            customer: p.customer_name || '',
-                                                        })
-                                                    }
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-bold text-[11px] shadow-2xs transition-all cursor-pointer"
-                                                >
-                                                    <ImageIcon className="w-3.5 h-3.5 text-[#8DBF6A]" />
-                                                    <span>Lihat Bukti</span>
-                                                </button>
-                                            ) : (
-                                                <span className="text-stone-400 text-[11px] italic">
-                                                    {p.metode === 'COD' ? 'Bayar Tunai di Kolam' : 'Belum diunggah'}
-                                                </span>
-                                            )}
+                                            <div className="flex flex-col gap-1 items-start">
+                                                {p.bukti_transfer_url && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setPreviewBukti({
+                                                                url: p.bukti_transfer_url!,
+                                                                kode: p.kode_pesanan || '',
+                                                                customer: p.customer_name || '',
+                                                            })
+                                                        }
+                                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-bold text-[11px] shadow-2xs transition-all cursor-pointer"
+                                                    >
+                                                        <ImageIcon className="w-3.5 h-3.5 text-[#8DBF6A]" />
+                                                        <span>Lihat Bukti Bayar</span>
+                                                    </button>
+                                                )}
+                                                {p.bukti_refund_url && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setPreviewBukti({
+                                                                url: p.bukti_refund_url!,
+                                                                kode: p.kode_pesanan || '',
+                                                                customer: `${p.customer_name} (Bukti Refund)`,
+                                                            })
+                                                        }
+                                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold text-[11px] transition-all cursor-pointer"
+                                                    >
+                                                        <ImageIcon className="w-3.5 h-3.5 text-purple-600" />
+                                                        <span>Lihat Bukti Refund</span>
+                                                    </button>
+                                                )}
+                                                {!p.bukti_transfer_url && !p.bukti_refund_url && (
+                                                    <span className="text-stone-400 text-[11px] italic">
+                                                        {p.metode === 'COD' ? 'Bayar Tunai di Kolam' : 'Belum diunggah'}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </td>
                                         <td className="p-4">
                                             {p.dikonfirmasi_oleh_nama ? (

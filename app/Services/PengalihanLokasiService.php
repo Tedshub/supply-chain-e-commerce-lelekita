@@ -141,26 +141,35 @@ class PengalihanLokasiService
                 'dilakukan_oleh' => $pelaku->id,
             ]);
 
-            // E. Perbarui OrderAllocation
+            // E. Tandai alokasi asal sebagai DIALIHKAN
             $alokasi->update([
-                'dialihkan_dari_rw_id' => $rwAsal->id,
-                'rw_id' => $rwTujuan->id,
-                'jarak_km' => $jarakBaru,
-                'dialokasikan_oleh' => $pelaku->isSuperadmin() ? 'superadmin' : 'admin_rw',
+                'status' => AllocationStatus::Dialihkan,
             ]);
 
-            // F. Kirim notifikasi ke pembeli
+            // F. Buat alokasi baru untuk RW tujuan
+            $alokasiBaru = OrderAllocation::create([
+                'order_id' => $alokasi->order_id,
+                'order_item_id' => $alokasi->order_item_id,
+                'rw_id' => $rwTujuan->id,
+                'jumlah_kg' => $alokasi->jumlah_kg,
+                'jarak_km' => $jarakBaru,
+                'status' => AllocationStatus::Direservasi,
+                'dialokasikan_oleh' => $pelaku->isSuperadmin() ? 'superadmin' : 'admin_rw',
+                'dialihkan_dari_rw_id' => $rwAsal->id,
+            ]);
+
+            // G. Kirim notifikasi ke pembeli
             if ($order->user) {
                 $order->user->notify(new PengalihanLokasiNotification(
                     $order,
-                    $alokasi,
+                    $alokasiBaru,
                     $rwAsal,
                     $rwTujuan,
                     $alasanBersih
                 ));
             }
 
-            return $alokasi->fresh(['rw', 'dialihkanDariRw', 'order.user']);
+            return $alokasiBaru->fresh(['rw', 'dialihkanDariRw', 'order.user']);
         });
     }
 

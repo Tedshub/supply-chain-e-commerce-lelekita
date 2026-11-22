@@ -52,6 +52,15 @@ class OrderAllocationResource extends JsonResource
                     'paid_at' => $this->order->payment->paid_at ? $this->order->payment->paid_at->format('d M Y H:i') : null,
                     'dikonfirmasi_pada' => $this->order->payment->dikonfirmasi_pada ? $this->order->payment->dikonfirmasi_pada->format('d M Y H:i') : null,
                     'dikonfirmasi_oleh' => $this->order->payment->dikonfirmasiOleh?->name,
+                    'bukti_refund_url' => $this->order->payment->bukti_refund
+                        ? route('payments.bukti_refund', [
+                            'payment' => $this->order->payment->id,
+                            'filename' => basename($this->order->payment->bukti_refund),
+                        ])
+                        : null,
+                    'catatan_refund' => $this->order->payment->catatan_refund,
+                    'refunded_at' => $this->order->payment->refunded_at ? $this->order->payment->refunded_at->format('d M Y H:i') : null,
+                    'refunded_by' => $this->order->payment->refundedBy?->name,
                 ] : null,
             ] : null,
             'order_item_id' => $this->order_item_id,

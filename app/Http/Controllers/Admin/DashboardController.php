@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AllocationStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderAllocationResource;
 use App\Http\Resources\RwResource;
@@ -27,18 +28,19 @@ class DashboardController extends Controller
         $totalDipesan = (float) $rw->stocks()->sum('stok_dipesan_kg');
         $totalTersedia = max(0.0, round($totalStokFisik - $totalDipesan, 2));
 
-        // Ringkasan alokasi pesanan di RW ini
-        $pesananMenunggu = OrderAllocation::where('rw_id', $rwId)
-            ->where('status', AllocationStatus::Direservasi)
-            ->count();
-
-        $pesananSiapDiambil = OrderAllocation::where('rw_id', $rwId)
-            ->where('status', AllocationStatus::SiapDiambil)
-            ->count();
-
-        $pesananSelesai = OrderAllocation::where('rw_id', $rwId)
-            ->where('status', AllocationStatus::Diambil)
-            ->count();
+        // Ringkasan 5 status alokasi pesanan di RW ini
+        $ringkasanPesanan = [
+            'direservasi' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::Direservasi)->count(),
+            'dialihkan' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::Dialihkan)->count(),
+            'siap_diambil' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::SiapDiambil)->count(),
+            'diambil' => OrderAllocation::where('rw_id', $rwId)->where('status', AllocationStatus::Diambil)->count(),
+            'dibatalkan_refund' => OrderAllocation::where('rw_id', $rwId)
+                ->where(function ($q) {
+                    $q->whereIn('status', [AllocationStatus::Dibatalkan, AllocationStatus::Dirilis])
+                        ->orWhereHas('order.payment', fn ($p) => $p->where('status', PaymentStatus::Refund));
+                })
+                ->count(),
+        ];
 
         // Alokasi pesanan terbaru yang perlu tindakan
         $alokasiTerbaru = OrderAllocation::where('rw_id', $rwId)
@@ -61,11 +63,7 @@ class DashboardController extends Controller
                 'stok_dipesan' => $totalDipesan,
                 'stok_tersedia' => $totalTersedia,
             ],
-            'ringkasan_pesanan' => [
-                'menunggu' => $pesananMenunggu,
-                'siap_diambil' => $pesananSiapDiambil,
-                'selesai' => $pesananSelesai,
-            ],
+            'ringkasan_pesanan' => $ringkasanPesanan,
             'alokasi_terbaru' => OrderAllocationResource::collection($alokasiTerbaru),
             'mutasi_terbaru' => $mutasiTerbaru,
         ]);

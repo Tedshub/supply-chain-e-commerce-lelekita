@@ -66,15 +66,13 @@ class Order extends Model
 
     public function markAsSiapDiambil(): void
     {
-        if ($this->status === OrderStatus::Dibayar) {
-            $this->update(['status' => OrderStatus::SiapDiambil]);
-        }
+        $this->update(['status' => OrderStatus::SiapDiambil]);
     }
 
     public function checkAndMarkAsSelesai(): void
     {
         // Pesanan selesai jika SEMUA alokasi berstatus DIAMBIL
-        $totalAlokasi = $this->allocations()->count();
+        $totalAlokasi = $this->allocations()->whereNotIn('status', [AllocationStatus::Dialihkan, AllocationStatus::Dirilis, AllocationStatus::Dibatalkan])->count();
         $totalDiambil = $this->allocations()->where('status', AllocationStatus::Diambil)->count();
 
         if ($totalAlokasi > 0 && $totalAlokasi === $totalDiambil) {
@@ -91,8 +89,6 @@ class Order extends Model
 
     public function markAsDibatalkan(): void
     {
-        if (in_array($this->status, [OrderStatus::MenungguPembayaran, OrderStatus::Dibayar])) {
-            $this->update(['status' => OrderStatus::Dibatalkan]);
-        }
+        $this->update(['status' => OrderStatus::Dibatalkan]);
     }
 }

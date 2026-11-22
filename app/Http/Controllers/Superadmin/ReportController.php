@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Superadmin;
 
+use App\Enums\AllocationStatus;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderAllocation;
 use App\Models\Rw;
 use App\Models\RwStock;
 use Illuminate\Http\Request;
@@ -39,6 +42,17 @@ class ReportController extends Controller
             ];
         });
 
+        $ringkasanStatus = [
+            'direservasi' => OrderAllocation::where('status', AllocationStatus::Direservasi)->count(),
+            'dialihkan' => OrderAllocation::where('status', AllocationStatus::Dialihkan)->count(),
+            'siap_diambil' => OrderAllocation::where('status', AllocationStatus::SiapDiambil)->count(),
+            'diambil' => OrderAllocation::where('status', AllocationStatus::Diambil)->count(),
+            'dibatalkan_refund' => OrderAllocation::where(function ($q) {
+                $q->whereIn('status', [AllocationStatus::Dibatalkan, AllocationStatus::Dirilis])
+                    ->orWhereHas('order.payment', fn ($p) => $p->where('status', PaymentStatus::Refund));
+            })->count(),
+        ];
+
         return Inertia::render('Superadmin/Laporan', [
             'ringkasan' => [
                 'total_pendapatan' => (int) $totalPendapatan,
@@ -46,6 +60,7 @@ class ReportController extends Controller
                 'total_pesanan_aktif' => $totalPesananAktif,
                 'total_rw' => $stokPerRw->count(),
             ],
+            'ringkasan_status' => $ringkasanStatus,
             'stok_rw' => $stokPerRw,
         ]);
     }

@@ -23,6 +23,10 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
     const [currentPath, setCurrentPath] = useState('');
     const [menuProfilBuka, setMenuProfilBuka] = useState(false);
 
+    const isAdminOrSuperadmin = Boolean(
+        auth.user && (auth.user.role === 'admin' || auth.user.role === 'superadmin')
+    );
+
     const updateJumlahItem = () => {
         const itemKeranjang = ambilKeranjang();
         const total = itemKeranjang.reduce((sum: number, item: CartItem) => sum + item.qty, 0);
@@ -77,31 +81,35 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
 
                     {/* Right Actions (Desktop & Mobile) */}
                     <div className="flex items-center gap-2 sm:gap-3">
-                        {/* Cart Button (Hanya tampil di desktop, pada mobile sudah tersedia di bottom tab button) */}
-                        <button
-                            onClick={onBukaKeranjang}
-                            className="hidden md:flex relative p-2.5 rounded-full bg-white border border-[#17302B]/10 hover:border-[#2F6B4F] text-[#17302B] hover:text-[#2F6B4F] transition-all shadow-sm items-center justify-center"
-                            aria-label="Buka keranjang belanja"
-                        >
-                            <ShoppingBag className="w-5 h-5" />
-                            {jumlahItem > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-bold w-5 h-5 rounded-full flex items-center justify-center animate-pulse text-xs">
-                                    {jumlahItem}
-                                </span>
-                            )}
-                        </button>
+                        {/* Cart Button (Hanya tampil untuk pembeli / tamu di desktop) */}
+                        {!isAdminOrSuperadmin && (
+                            <button
+                                onClick={onBukaKeranjang}
+                                className="hidden md:flex relative p-2.5 rounded-full bg-white border border-[#17302B]/10 hover:border-[#2F6B4F] text-[#17302B] hover:text-[#2F6B4F] transition-all shadow-sm items-center justify-center cursor-pointer"
+                                aria-label="Buka keranjang belanja"
+                            >
+                                <ShoppingBag className="w-5 h-5" />
+                                {jumlahItem > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-bold w-5 h-5 rounded-full flex items-center justify-center animate-pulse text-xs">
+                                        {jumlahItem}
+                                    </span>
+                                )}
+                            </button>
+                        )}
 
                         {/* User Info & Actions */}
                         {auth.user ? (
                             <div className="flex items-center gap-2">
-                                {/* Mulai Belanja Button */}
-                                <a
-                                    href="/#kolam-rw"
-                                    onClick={handleMulaiBelanja}
-                                    className="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-semibold tracking-wide transition-all shadow-sm"
-                                >
-                                    Mulai Belanja
-                                </a>
+                                {/* Mulai Belanja Button (Hanya untuk pembeli) */}
+                                {!isAdminOrSuperadmin && (
+                                    <a
+                                        href="/#kolam-rw"
+                                        onClick={handleMulaiBelanja}
+                                        className="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white text-xs font-semibold tracking-wide transition-all shadow-sm"
+                                    >
+                                        Mulai Belanja
+                                    </a>
+                                )}
 
                                 {/* Desktop Role Badge / Button */}
                                 {auth.user.role === 'admin' ? (
@@ -271,7 +279,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
 
             {/* Mobile App Style Bottom Navigation Tab Bar (Hanya tampil di mobile < md, selalu terlihat) */}
             <nav className="md:hidden fixed bottom-0 left-0 right-0 z-[100] h-16 bg-white/95 backdrop-blur-lg border-t border-[#17302B]/10 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-2 flex items-center">
-                <div className="grid grid-cols-5 items-center justify-around w-full max-w-md mx-auto">
+                <div className={`grid ${isAdminOrSuperadmin ? 'grid-cols-4' : 'grid-cols-5'} items-center justify-around w-full max-w-md mx-auto`}>
                     {/* Tab 1: Beranda */}
                     <Link
                         href="/"
@@ -303,46 +311,48 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                         <span className="text-[10px] mt-0.5 tracking-tight">Katalog</span>
                     </a>
 
-                    {/* Tab 3: Keranjang Belanja */}
-                    {onBukaKeranjang ? (
-                        <button
-                            type="button"
-                            onClick={onBukaKeranjang}
-                            className="flex flex-col items-center justify-center py-1 relative text-stone-500 hover:text-[#2F6B4F] transition-all cursor-pointer"
-                        >
-                            <div className="relative p-1 rounded-full">
-                                <ShoppingBag className="w-5 h-5" />
-                                {jumlahItem > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
-                                        {jumlahItem}
-                                    </span>
-                                )}
-                            </div>
-                            <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
-                        </button>
-                    ) : (
-                        <Link
-                            href={route('user.checkout')}
-                            className={`flex flex-col items-center justify-center py-1 relative transition-all ${
-                                isKeranjang
-                                    ? 'text-[#2F6B4F] font-bold'
-                                    : 'text-stone-500 hover:text-[#2F6B4F]'
-                            }`}
-                        >
-                            <div
-                                className={`relative p-1 rounded-full ${
-                                    isKeranjang ? 'bg-[#2F6B4F]/10' : ''
+                    {/* Tab 3: Keranjang Belanja (Hanya tampil jika bukan Admin RW atau Superadmin) */}
+                    {!isAdminOrSuperadmin && (
+                        onBukaKeranjang ? (
+                            <button
+                                type="button"
+                                onClick={onBukaKeranjang}
+                                className="flex flex-col items-center justify-center py-1 relative text-stone-500 hover:text-[#2F6B4F] transition-all cursor-pointer"
+                            >
+                                <div className="relative p-1 rounded-full">
+                                    <ShoppingBag className="w-5 h-5" />
+                                    {jumlahItem > 0 && (
+                                        <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                                            {jumlahItem}
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
+                            </button>
+                        ) : (
+                            <Link
+                                href={route('user.checkout')}
+                                className={`flex flex-col items-center justify-center py-1 relative transition-all ${
+                                    isKeranjang
+                                        ? 'text-[#2F6B4F] font-bold'
+                                        : 'text-stone-500 hover:text-[#2F6B4F]'
                                 }`}
                             >
-                                <ShoppingBag className="w-5 h-5" />
-                                {jumlahItem > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
-                                        {jumlahItem}
-                                    </span>
-                                )}
-                            </div>
-                            <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
-                        </Link>
+                                <div
+                                    className={`relative p-1 rounded-full ${
+                                        isKeranjang ? 'bg-[#2F6B4F]/10' : ''
+                                    }`}
+                                >
+                                    <ShoppingBag className="w-5 h-5" />
+                                    {jumlahItem > 0 && (
+                                        <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                                            {jumlahItem}
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
+                            </Link>
+                        )
                     )}
 
                     {/* Tab 4: Jaringan RW */}

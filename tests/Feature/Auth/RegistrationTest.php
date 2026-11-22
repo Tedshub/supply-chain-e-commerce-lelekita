@@ -40,7 +40,7 @@ class RegistrationTest extends TestCase
             'no_hp' => '081299998888',
             'nama_rw' => 'RW 09 Sukadamai',
             'alamat_rw' => 'Jl. Damai No. 12',
-            'jam_pengambilan' => '08:00 - 17:00 WIB',
+            'jam_buka' => '08:00:00', 'jam_tutup' => '17:00:00',
             'latitude' => -6.2100,
             'longitude' => 106.8500,
         ]);

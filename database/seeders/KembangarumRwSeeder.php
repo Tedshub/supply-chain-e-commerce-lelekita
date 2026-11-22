@@ -70,9 +70,10 @@ class KembangarumRwSeeder extends Seeder
                 'nama' => "Bang Ud's - Kelurahan",
                 'alamat' => 'Kantor Kelurahan Kembangarum, Jl. Abdulrahman Saleh No. 278, Kembangarum, Kec. Semarang Barat, Kota Semarang',
                 'latitude' => -6.995549,
-                'longitude' => 110.373614, // Titik patokan utama
+                'longitude' => 110.373614,
                 'kontak' => '081228100001 (Bang Ud)',
-                'jam_pengambilan' => '08:00 - 16:00 WIB',
+                'jam_buka' => '08:00:00',
+                'jam_tutup' => '17:00:00',
                 'deskripsi' => 'Sentra percontohan budidaya bioflok Kelurahan Kembangarum, Semarang Barat. Lele sehat, terawat, dan pakan terkontrol.',
                 'admin_name' => "Admin Bang Ud's (Kelurahan)",
                 'admin_email' => 'banguds@lelekita.id',
@@ -85,7 +86,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.993820,
                 'longitude' => 110.375120,
                 'kontak' => '081228100002 (Ibu Sri KWT)',
-                'jam_pengambilan' => '08:00 - 17:00 WIB',
+                'jam_buka' => '08:00:00',
+                'jam_tutup' => '17:00:00',
                 'deskripsi' => 'Kelompok Wanita Tani (KWT) Migunani Kembangarum. Budidaya lele bioflok terpadu dengan sayuran segar perkotaan.',
                 'admin_name' => 'Admin Migunani (KWT)',
                 'admin_email' => 'migunani@lelekita.id',
@@ -98,7 +100,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.997150,
                 'longitude' => 110.372100,
                 'kontak' => '081228100003 (Pak Joko RW 06)',
-                'jam_pengambilan' => '08:00 - 17:00 WIB',
+                'jam_buka' => '08:00:00',
+                'jam_tutup' => '17:00:00',
                 'deskripsi' => 'Kelompok budidaya lele mandiri Lebarnem warga RW 06 Kembangarum. Lele aktif dan lincah dari kolam terpal bersih.',
                 'admin_name' => 'Admin Lebarnem (RW 06)',
                 'admin_email' => 'lebarnem@lelekita.id',
@@ -111,7 +114,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.994210,
                 'longitude' => 110.371850,
                 'kontak' => '081228100004 (Pak Bambang RW 07)',
-                'jam_pengambilan' => '07:30 - 17:00 WIB',
+                'jam_buka' => '07:30:00',
+                'jam_tutup' => '16:30:00',
                 'deskripsi' => 'Kelompok Mina Wiguna RW 07 Kembangarum. Pakan probiotik bermutu, penimbangan akurat, siap melayani warga setiap hari.',
                 'admin_name' => 'Admin Mina Wiguna (RW 07)',
                 'admin_email' => 'minawiguna@lelekita.id',
@@ -124,7 +128,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.998200,
                 'longitude' => 110.374800,
                 'kontak' => '081228100005 (Pak Slamet RW 08)',
-                'jam_pengambilan' => '08:00 - 17:00 WIB',
+                'jam_buka' => '08:00:00',
+                'jam_tutup' => '17:00:00',
                 'deskripsi' => 'Sentra budidaya Berkah Leleku RW 08 Kembangarum. Lele sehat terjamin langsung angkat dari kolam saat pesanan diambil.',
                 'admin_name' => 'Admin Berkah Leleku (RW 08)',
                 'admin_email' => 'berkahleleku@lelekita.id',
@@ -137,7 +142,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.992600,
                 'longitude' => 110.373400,
                 'kontak' => '081228100006 (Pak Haryono RW 09)',
-                'jam_pengambilan' => '08:00 - 17:30 WIB',
+                'jam_buka' => '08:00:00',
+                'jam_tutup' => '17:00:00',
                 'deskripsi' => 'Kelompok tani lele Lek Kawet RW 09 Kembangarum. Panen rutin terjadwal dengan kualitas lele daging padat lezat.',
                 'admin_name' => 'Admin Lek Kawet (RW 09)',
                 'admin_email' => 'lekkawet@lelekita.id',
@@ -150,7 +156,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.996800,
                 'longitude' => 110.376900,
                 'kontak' => '081228100007 (Pak Danang RW 10)',
-                'jam_pengambilan' => '07:00 - 17:00 WIB',
+                'jam_buka' => '07:00:00',
+                'jam_tutup' => '16:00:00',
                 'deskripsi' => 'Budidaya lele Lee Kung lingkungan RW 10 Kembangarum. Sirkulasi air mengalir, lingkungan bersih dan higienis.',
                 'admin_name' => 'Admin Lee Kung (RW 10)',
                 'admin_email' => 'leekung@lelekita.id',
@@ -163,7 +170,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.999100,
                 'longitude' => 110.371200,
                 'kontak' => '081228100008 (Bang Sul RW 11)',
-                'jam_pengambilan' => '08:00 - 17:00 WIB',
+                'jam_buka' => '08:00:00',
+                'jam_tutup' => '17:00:00',
                 'deskripsi' => 'Kelompok Bang Sul RW 11 Kembangarum. Penyedia lele segar konsumsi dengan layanan pembersihan gratis.',
                 'admin_name' => 'Admin Bang Sul (RW 11)',
                 'admin_email' => 'bangsul@lelekita.id',
@@ -176,7 +184,8 @@ class KembangarumRwSeeder extends Seeder
                 'latitude' => -6.993400,
                 'longitude' => 110.376800,
                 'kontak' => '081228100009 (Pak Agus RW 12)',
-                'jam_pengambilan' => '08:00 - 18:00 WIB',
+                'jam_buka' => '08:00:00',
+                'jam_tutup' => '17:00:00',
                 'deskripsi' => 'Kelompok Leleku Berkah RW 12 Kembangarum. Kolam terpal kapasitas besar untuk memenuhi pasokan keluarga dan UMKM kuliner.',
                 'admin_name' => 'Admin Leleku Berkah (RW 12)',
                 'admin_email' => 'lelekuberkah@lelekita.id',
@@ -185,9 +194,10 @@ class KembangarumRwSeeder extends Seeder
             ],
         ];
 
+        $bankOptions = ['Bank BRI', 'Bank BNI', 'Bank BCA', 'Bank BTN', 'Bank Jateng', 'Seabank'];
+
         foreach ($daftarRwKembangarum as $idxRw => $dataRw) {
-            $bankList = ['Bank Jateng', 'BCA', 'BRI', 'Bank Mandiri', 'BNI'];
-            $selectedBank = $bankList[$idxRw % count($bankList)];
+            $selectedBank = $bankOptions[$idxRw % count($bankOptions)];
 
             // 1. Buat atau perbarui data RW
             $rw = Rw::updateOrCreate(
@@ -198,7 +208,8 @@ class KembangarumRwSeeder extends Seeder
                     'longitude' => $dataRw['longitude'],
                     'is_active' => true,
                     'kontak' => $dataRw['kontak'],
-                    'jam_pengambilan' => $dataRw['jam_pengambilan'],
+                    'jam_buka' => $dataRw['jam_buka'],
+                    'jam_tutup' => $dataRw['jam_tutup'],
                     'deskripsi' => $dataRw['deskripsi'],
                     'nama_bank' => $selectedBank,
                     'nomor_rekening' => '502'.str_pad((string) ($idxRw + 101), 7, '0', STR_PAD_RIGHT),

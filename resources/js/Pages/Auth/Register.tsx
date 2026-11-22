@@ -33,7 +33,7 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
         // Field khusus Pengelola RW
         nama_rw: '',
         alamat_rw: '',
-        jam_pengambilan: '08:00 - 17:00 WIB',
+        jam_pengambilan: '08:00',
         latitude: '' as string | number,
         longitude: '' as string | number,
     });
@@ -298,11 +298,10 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
                             <div className="relative">
                                 <TextInput
                                     id="jam_pengambilan"
-                                    type="text"
+                                    type="time"
                                     name="jam_pengambilan"
                                     value={data.jam_pengambilan}
-                                    className="block w-full pl-9"
-                                    placeholder="Contoh: 08:00 - 17:00 WIB"
+                                    className="block w-full pl-9 font-mono font-bold"
                                     onChange={(e) => setData('jam_pengambilan', e.target.value)}
                                 />
                                 <Clock className="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" />

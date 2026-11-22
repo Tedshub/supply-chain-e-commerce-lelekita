@@ -19,8 +19,12 @@ return new class extends Migration
             $table->decimal('longitude', 10, 7);
             $table->boolean('is_active')->default(true);
             $table->string('kontak')->nullable();
-            $table->string('jam_pengambilan')->default('08:00 - 17:00 WIB');
+            $table->time('jam_buka')->default('08:00:00');
+            $table->time('jam_tutup')->default('17:00:00');
             $table->text('deskripsi')->nullable();
+            $table->string('nama_bank', 50)->nullable();
+            $table->string('nomor_rekening', 50)->nullable();
+            $table->string('atas_nama_rekening', 100)->nullable();
             $table->timestamps();
 
             $table->index(['latitude', 'longitude']);

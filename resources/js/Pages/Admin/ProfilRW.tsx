@@ -3,7 +3,7 @@ import { Head, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import PetaLeaflet from '@/Components/PetaLeaflet';
 import { Rw } from '@/types';
-import { MapPin, Navigation, Building2, CreditCard, Clock } from 'lucide-react';
+import { MapPin, Navigation, CreditCard, Clock } from 'lucide-react';
 
 interface ProfilRWProps {
     rw: { data: Rw };
@@ -12,23 +12,9 @@ interface ProfilRWProps {
 export default function ProfilRW({ rw }: ProfilRWProps) {
     const dataRw = rw.data;
 
-    // Parsing jam operasional dari database (e.g. "08:00 - 17:00 WIB")
-    const parseJam = (val: string) => {
-        const match = (val || '').match(/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})(?:\s*([A-Za-z]+))?/);
-        if (match) {
-            return {
-                buka: match[1],
-                tutup: match[2],
-                zona: match[3] || 'WIB',
-            };
-        }
-        return { buka: '08:00', tutup: '17:00', zona: 'WIB' };
-    };
-
-    const initialJam = parseJam(dataRw.jam_pengambilan);
-    const [jamBuka, setJamBuka] = useState(initialJam.buka);
-    const [jamTutup, setJamTutup] = useState(initialJam.tutup);
-    const [zonaWaktu, setZonaWaktu] = useState(initialJam.zona);
+    // Format jam buka & tutup (HH:MM)
+    const initialJamBuka = (dataRw.jam_buka || '08:00').slice(0, 5);
+    const initialJamTutup = (dataRw.jam_tutup || '17:00').slice(0, 5);
 
     const { data, setData, put, processing, errors } = useForm({
         nama: dataRw.nama,
@@ -36,19 +22,13 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
         latitude: dataRw.latitude,
         longitude: dataRw.longitude,
         kontak: dataRw.kontak || '',
-        jam_pengambilan: dataRw.jam_pengambilan || '08:00 - 17:00 WIB',
+        jam_buka: initialJamBuka,
+        jam_tutup: initialJamTutup,
         deskripsi: dataRw.deskripsi || '',
-        nama_bank: dataRw.nama_bank || '',
+        nama_bank: dataRw.nama_bank || 'Bank BRI',
         nomor_rekening: dataRw.nomor_rekening || '',
         atas_nama_rekening: dataRw.atas_nama_rekening || '',
     });
-
-    const handleJamChange = (buka: string, tutup: string, zona: string) => {
-        setJamBuka(buka);
-        setJamTutup(tutup);
-        setZonaWaktu(zona);
-        setData('jam_pengambilan', `${buka} - ${tutup} ${zona}`);
-    };
 
     const deteksiLokasi = () => {
         if (!navigator.geolocation) return;
@@ -129,21 +109,39 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                             {errors.kontak && <p className="text-xs text-rose-600 font-semibold">{errors.kontak}</p>}
                         </div>
 
-                        <div className="space-y-1">
-                            <label className="text-xs font-bold uppercase tracking-wider text-stone-700">
-                                Jam Operasional Pengambilan
+                        <div className="space-y-1 sm:col-span-2">
+                            <label className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                                <Clock className="w-4 h-4 text-[#2F6B4F]" />
+                                <span>Jam Operasional Pengambilan Warga (Rentang Waktu)</span>
                             </label>
-                            <input
-                                type="text"
-                                value={data.jam_pengambilan}
-                                onChange={(e) => setData('jam_pengambilan', e.target.value)}
-                                placeholder="Misal: 08:00 - 17:00 WIB"
-                                className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm"
-                                required
-                            />
-                            {errors.jam_pengambilan && (
-                                <p className="text-xs text-rose-600 font-semibold">{errors.jam_pengambilan}</p>
-                            )}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span className="block text-[11px] font-semibold text-stone-500 mb-1">Jam Buka</span>
+                                    <input
+                                        type="time"
+                                        value={data.jam_buka}
+                                        onChange={(e) => setData('jam_buka', e.target.value)}
+                                        className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm font-mono font-bold"
+                                        required
+                                    />
+                                    {errors.jam_buka && (
+                                        <p className="text-xs text-rose-600 font-semibold mt-1">{errors.jam_buka}</p>
+                                    )}
+                                </div>
+                                <div>
+                                    <span className="block text-[11px] font-semibold text-stone-500 mb-1">Jam Tutup</span>
+                                    <input
+                                        type="time"
+                                        value={data.jam_tutup}
+                                        onChange={(e) => setData('jam_tutup', e.target.value)}
+                                        className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm font-mono font-bold"
+                                        required
+                                    />
+                                    {errors.jam_tutup && (
+                                        <p className="text-xs text-rose-600 font-semibold mt-1">{errors.jam_tutup}</p>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -217,7 +215,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                         </div>
                     </div>
 
-                    {/* Rekening Bank Mandiri RW */}
+                    {/* Rekening Bank RW */}
                     <div className="space-y-4 pt-6 border-t border-stone-100">
                         <div className="flex items-start justify-between gap-4">
                             <div>
@@ -240,13 +238,23 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                                 <label className="block text-[11px] font-bold text-stone-700 uppercase">
                                     Nama Bank
                                 </label>
-                                <input
-                                    type="text"
+                                <select
                                     value={data.nama_bank}
                                     onChange={(e) => setData('nama_bank', e.target.value)}
-                                    placeholder="Contoh: BCA, BRI, Bank Jateng, Mandiri"
                                     className="w-full mt-1 rounded-xl border-stone-200 text-xs font-semibold focus:border-[#2F6B4F] focus:ring-[#2F6B4F]"
-                                />
+                                    required
+                                >
+                                    <option value="">-- Pilih Bank / E-Wallet --</option>
+                                    <option value="Bank BRI">Bank BRI</option>
+                                    <option value="Bank BNI">Bank BNI</option>
+                                    <option value="Bank BCA">Bank BCA</option>
+                                    <option value="Bank BTN">Bank BTN</option>
+                                    <option value="Bank Jateng">Bank Jateng</option>
+                                    <option value="Seabank">Seabank</option>
+                                    <option value="Dana">Dana</option>
+                                    <option value="GoPay">GoPay</option>
+                                    <option value="ShopeePay">ShopeePay</option>
+                                </select>
                                 {errors.nama_bank && <p className="text-xs text-rose-600 mt-1">{errors.nama_bank}</p>}
                             </div>
 
@@ -260,6 +268,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                                     onChange={(e) => setData('nomor_rekening', e.target.value)}
                                     placeholder="Nomor rekening bank"
                                     className="w-full mt-1 rounded-xl border-stone-200 text-xs font-mono font-semibold focus:border-[#2F6B4F] focus:ring-[#2F6B4F]"
+                                    required
                                 />
                                 {errors.nomor_rekening && <p className="text-xs text-rose-600 mt-1">{errors.nomor_rekening}</p>}
                             </div>
@@ -274,6 +283,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                                     onChange={(e) => setData('atas_nama_rekening', e.target.value)}
                                     placeholder="Nama pemilik rekening"
                                     className="w-full mt-1 rounded-xl border-stone-200 text-xs font-semibold focus:border-[#2F6B4F] focus:ring-[#2F6B4F]"
+                                    required
                                 />
                                 {errors.atas_nama_rekening && <p className="text-xs text-rose-600 mt-1">{errors.atas_nama_rekening}</p>}
                             </div>

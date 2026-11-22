@@ -23,14 +23,23 @@ class UpdateRwProfileRequest extends FormRequest
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'kontak' => ['required', 'string', 'max:50'],
-            'jam_pengambilan' => ['required', 'string', 'max:100'],
+            'jam_buka' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'jam_tutup' => ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
             'nama_bank' => ['nullable', 'string', 'max:50'],
             'nomor_rekening' => ['nullable', 'string', 'max:50'],
             'atas_nama_rekening' => ['nullable', 'string', 'max:100'],
-            'midtrans_merchant_id' => ['nullable', 'string', 'max:100'],
-            'midtrans_client_key' => ['nullable', 'string', 'max:255'],
-            'midtrans_server_key' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'jam_buka.regex' => 'Format jam buka harus berupa waktu yang valid (contoh: 08:00).',
+            'jam_tutup.regex' => 'Format jam tutup harus berupa waktu yang valid (contoh: 17:00).',
         ];
     }
 }

@@ -55,13 +55,15 @@ class OrderResource extends JsonResource
             'rw_bank' => $primaryRw ? [
                 'id' => $primaryRw->id,
                 'nama' => $primaryRw->nama,
+                'alamat' => $primaryRw->alamat,
+                'kontak' => $primaryRw->kontak,
+                'jam_pengambilan' => $primaryRw->jam_pengambilan,
                 'nama_bank' => $primaryRw->nama_bank,
                 'nomor_rekening' => $primaryRw->nomor_rekening,
                 'atas_nama_rekening' => $primaryRw->atas_nama_rekening,
             ] : null,
             'payment' => $this->payment ? [
                 'id' => $this->payment->id,
-                'midtrans_order_id' => $this->payment->midtrans_order_id,
                 'metode' => $this->payment->metode,
                 'bukti_transfer' => $this->payment->bukti_transfer,
                 'bukti_transfer_url' => $this->payment->bukti_transfer
@@ -78,6 +80,16 @@ class OrderResource extends JsonResource
                 'paid_at' => $this->payment->paid_at ? $this->payment->paid_at->format('d M Y H:i') : null,
                 'dikonfirmasi_pada' => $this->payment->dikonfirmasi_pada ? $this->payment->dikonfirmasi_pada->format('d M Y H:i') : null,
                 'dikonfirmasi_oleh' => $this->payment->dikonfirmasiOleh?->name,
+                'bukti_refund' => $this->payment->bukti_refund,
+                'bukti_refund_url' => $this->payment->bukti_refund
+                    ? route('payments.bukti_refund', [
+                        'payment' => $this->payment->id,
+                        'filename' => basename($this->payment->bukti_refund),
+                    ])
+                    : null,
+                'catatan_refund' => $this->payment->catatan_refund,
+                'refunded_at' => $this->payment->refunded_at ? $this->payment->refunded_at->format('d M Y H:i') : null,
+                'refunded_by' => $this->payment->refundedBy?->name,
             ] : null,
         ];
     }
