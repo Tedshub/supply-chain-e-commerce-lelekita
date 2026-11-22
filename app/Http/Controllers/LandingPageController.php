@@ -101,4 +101,21 @@ class LandingPageController extends Controller
             'rw_terdekat' => RwResource::collection($rwTerdekat),
         ]);
     }
+
+    /**
+     * Endpoint dinamis sitemap XML untuk Google Search Console.
+     */
+    public function sitemap(): \Illuminate\Http\Response
+    {
+        $baseUrl = url('/');
+        $daftarRw = Rw::where('is_active', true)->get();
+
+        $content = view('sitemap', [
+            'baseUrl' => $baseUrl,
+            'daftarRw' => $daftarRw,
+        ])->render();
+
+        return response($content, 200)
+            ->header('Content-Type', 'application/xml; charset=utf-8');
+    }
 }

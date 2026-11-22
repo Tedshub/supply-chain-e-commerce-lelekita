@@ -1,2 +1,14 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /kolam/
+Allow: /checkout
+
+Disallow: /admin/
+Disallow: /superadmin/
+Disallow: /pesanan/
+Disallow: /pembayaran/
+Disallow: /profile/
+Disallow: /api/
+
+Sitemap: https://lelekita.my.id/sitemap.xml
+Sitemap: /sitemap.xml

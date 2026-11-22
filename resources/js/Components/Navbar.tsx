@@ -303,29 +303,47 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                         <span className="text-[10px] mt-0.5 tracking-tight">Katalog</span>
                     </a>
 
-                    {/* Tab 3: Keranjang Belanja (Mobile: Menuju Halaman Keranjang) */}
-                    <Link
-                        href={route('user.checkout')}
-                        className={`flex flex-col items-center justify-center py-1 relative transition-all ${
-                            isKeranjang
-                                ? 'text-[#2F6B4F] font-bold'
-                                : 'text-stone-500 hover:text-[#2F6B4F]'
-                        }`}
-                    >
-                        <div
-                            className={`relative p-1 rounded-full ${
-                                isKeranjang ? 'bg-[#2F6B4F]/10' : ''
+                    {/* Tab 3: Keranjang Belanja */}
+                    {onBukaKeranjang ? (
+                        <button
+                            type="button"
+                            onClick={onBukaKeranjang}
+                            className="flex flex-col items-center justify-center py-1 relative text-stone-500 hover:text-[#2F6B4F] transition-all cursor-pointer"
+                        >
+                            <div className="relative p-1 rounded-full">
+                                <ShoppingBag className="w-5 h-5" />
+                                {jumlahItem > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                                        {jumlahItem}
+                                    </span>
+                                )}
+                            </div>
+                            <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
+                        </button>
+                    ) : (
+                        <Link
+                            href={route('user.checkout')}
+                            className={`flex flex-col items-center justify-center py-1 relative transition-all ${
+                                isKeranjang
+                                    ? 'text-[#2F6B4F] font-bold'
+                                    : 'text-stone-500 hover:text-[#2F6B4F]'
                             }`}
                         >
-                            <ShoppingBag className="w-5 h-5" />
-                            {jumlahItem > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
-                                    {jumlahItem}
-                                </span>
-                            )}
-                        </div>
-                        <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
-                    </Link>
+                            <div
+                                className={`relative p-1 rounded-full ${
+                                    isKeranjang ? 'bg-[#2F6B4F]/10' : ''
+                                }`}
+                            >
+                                <ShoppingBag className="w-5 h-5" />
+                                {jumlahItem > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-[#EE7358] text-white font-extrabold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                                        {jumlahItem}
+                                    </span>
+                                )}
+                            </div>
+                            <span className="text-[10px] mt-0.5 tracking-tight">Keranjang</span>
+                        </Link>
+                    )}
 
                     {/* Tab 4: Jaringan RW */}
                     <a

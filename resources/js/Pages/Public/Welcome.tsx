@@ -147,22 +147,36 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30 pb-20 md:pb-0">
-            <Head title="Lele Segar Dekat dan Pasti — LeleKita" />
+            <Head>
+                <title>Lele Segar Dekat dan Pasti — LeleKita</title>
+                <meta
+                    name="description"
+                    content="Pesan lele hidup atau lele bersih berkualitas langsung dari kolam bioflok RW terdekat di lingkungan Anda. Stok real-time, bayar via transfer bank atau COD di tempat, ambil segar tanpa antre."
+                />
+                <meta property="og:title" content="LeleKita — Lele Segar Dekat dan Pasti" />
+                <meta
+                    property="og:description"
+                    content="Pesan lele bioflok segar berkualitas langsung dari kelompok kolam RW terdekat. Stok real-time, bayar via transfer bank atau COD."
+                />
+            </Head>
 
             <FlashMessage />
             <Navbar onBukaKeranjang={() => setBukaKeranjang((prev) => !prev)} />
             <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
 
-            {/* Banner Pengecekan GPS & Permintaan Akses jika Terputus / Belum Diizinkan */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                <GpsNotificationBanner
-                    isDisconnected={isDisconnected}
-                    permissionState={permissionState}
-                    onRecheck={deteksiLokasiUser}
-                    isLoading={loadingLokasi}
-                    message={statusGpsMessage}
-                />
-            </div>
+            {/* Banner Pengecekan GPS & Permintaan Akses jika Terputus / Belum Diizinkan (Sticky Diam di Bawah Navbar) */}
+            {(!hasRealGps || isDisconnected) && (
+                <div className="sticky top-16 sm:top-20 z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
+                    <GpsNotificationBanner
+                        hasRealGps={hasRealGps}
+                        isDisconnected={isDisconnected}
+                        permissionState={permissionState}
+                        onRecheck={deteksiLokasiUser}
+                        isLoading={loadingLokasi}
+                        message={statusGpsMessage}
+                    />
+                </div>
+            )}
 
             {/* HERO SECTION */}
             <section className="relative overflow-hidden pt-8 pb-16 md:pt-14 md:pb-24">
@@ -190,11 +204,26 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                     <ArrowRight className="w-4 h-4" />
                                 </a>
 
-                                {pesanLokasi && (
+                                {loadingLokasi ? (
+                                    <span className="text-xs font-semibold text-stone-600 flex items-center gap-2 bg-white px-4 py-2.5 rounded-full border border-stone-200/80 shadow-xs">
+                                        <Navigation className="w-3.5 h-3.5 text-[#EE7358] animate-spin shrink-0" />
+                                        <span>Mencari GPS...</span>
+                                    </span>
+                                ) : hasRealGps && !isDisconnected ? (
                                     <span className="text-xs font-semibold text-[#2F6B4F] flex items-center gap-2 bg-white px-4 py-2.5 rounded-full border border-stone-200/80 shadow-xs">
                                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                        <span>{pesanLokasi}</span>
+                                        <span>{pesanLokasi || 'GPS Aktif · Lokasi Terdeteksi'}</span>
                                     </span>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={deteksiLokasiUser}
+                                        className="text-xs font-semibold text-amber-800 flex items-center gap-2 bg-amber-50 hover:bg-amber-100 px-4 py-2.5 rounded-full border border-amber-200 shadow-xs transition-colors cursor-pointer"
+                                        title="Klik untuk mengaktifkan izin GPS"
+                                    >
+                                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping shrink-0" />
+                                        <span>GPS Nonaktif</span>
+                                    </button>
                                 )}
                             </div>
 

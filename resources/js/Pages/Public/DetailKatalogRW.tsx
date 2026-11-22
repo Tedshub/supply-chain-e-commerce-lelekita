@@ -116,22 +116,38 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30 pb-20 md:pb-0">
-            <Head title={`Katalog Lele Segar ${dataRw.nama} — LeleKita`} />
+            <Head>
+                <title>{`Katalog Lele Segar ${dataRw.nama} — LeleKita`}</title>
+                <meta
+                    name="description"
+                    content={`Pesan lele segar bioflok langsung dari ${dataRw.nama}. Lokasi: ${dataRw.alamat}. Jam pengambilan: ${dataRw.jam_pengambilan}. Cek ketersediaan stok lele hari ini!`}
+                />
+                <meta property="og:title" content={`Katalog Lele Segar ${dataRw.nama} — LeleKita`} />
+                <meta
+                    property="og:description"
+                    content={`Beli lele segar bioflok langsung dari kolam ${dataRw.nama}. Alamat: ${dataRw.alamat}.`}
+                />
+            </Head>
 
             <FlashMessage />
             <Navbar onBukaKeranjang={() => setBukaKeranjang((prev) => !prev)} />
             <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
 
+            {/* Banner Pengecekan GPS Sticky di Bawah Navbar */}
+            {(!hasRealGps || isDisconnected) && (
+                <div className="sticky top-16 sm:top-20 z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
+                    <GpsNotificationBanner
+                        hasRealGps={hasRealGps}
+                        isDisconnected={isDisconnected}
+                        permissionState={permissionState}
+                        onRecheck={deteksiLokasiGps}
+                        isLoading={loadingLokasi}
+                        message={pesanLokasi}
+                    />
+                </div>
+            )}
+
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-                {/* Banner Pengecekan GPS & Permintaan Izin Otomatis / Ketika Terputus */}
-                <GpsNotificationBanner
-                    isDisconnected={isDisconnected}
-                    permissionState={permissionState}
-                    onRecheck={deteksiLokasiGps}
-                    isLoading={loadingLokasi}
-                    message={pesanLokasi}
-                    className="mb-6"
-                />
 
                 {/* Breadcrumb & Tombol Kembali */}
                 <div className="mb-6">

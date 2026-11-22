@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\RwProfileController as AdminRwProfileController;
 use App\Http\Controllers\Admin\StockOpnameController as AdminStockOpnameController;
 use App\Http\Controllers\LandingPageController;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LandingPageController::class, 'index'])->name('home');
 Route::get('/kolam/{rw}', [LandingPageController::class, 'detailKatalogRw'])->name('rw.catalog');
 Route::get('/api/rw-terdekat', [LandingPageController::class, 'cekRwTerdekat'])->name('api.rw_terdekat');
+Route::get('/sitemap.xml', [LandingPageController::class, 'sitemap'])->name('sitemap');
 
 // Webhook Midtrans (No auth & excluded from CSRF)
 Route::post('/midtrans/notification', [MidtransWebhookController::class, 'handle'])->name('midtrans.webhook');
@@ -51,9 +53,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/pembayaran/{payment}/bukti/{filename?}', [PaymentProofController::class, 'show'])->name('payments.bukti');
 });
 
-// User / Pembeli routes
+// Public Checkout / Halaman Keranjang (bisa dibuka tamu tanpa login)
+Route::get('/checkout', [UserOrderController::class, 'checkout'])->name('user.checkout');
+
+// User / Pembeli routes (wajib login & role:user)
 Route::middleware(['auth', 'role:user'])->group(function () {
-    Route::get('/checkout', [UserOrderController::class, 'checkout'])->name('user.checkout');
     Route::post('/checkout', [UserOrderController::class, 'store'])->name('user.checkout.store');
     Route::get('/pesanan', [UserOrderController::class, 'index'])->name('user.orders.index');
     Route::get('/pesanan/{order}', [UserOrderController::class, 'show'])->name('user.orders.show');
@@ -74,6 +78,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/stock-opname', [AdminStockOpnameController::class, 'store'])->name('stock_opname.store');
     Route::get('/profil-rw', [AdminRwProfileController::class, 'edit'])->name('rw_profile.edit');
     Route::put('/profil-rw', [AdminRwProfileController::class, 'update'])->name('rw_profile.update');
+    Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan/penjualan/excel', [AdminReportController::class, 'exportPenjualan'])->name('reports.sales_excel');
+    Route::get('/laporan/stok/excel', [AdminReportController::class, 'exportStokRw'])->name('reports.stock_excel');
 });
 
 // Superadmin routes
@@ -94,6 +101,8 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::put('/admin-rw/{admin}', [SuperadminAdminController::class, 'update'])->name('admins.update');
     Route::delete('/admin-rw/{admin}', [SuperadminAdminController::class, 'destroy'])->name('admins.destroy');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan/penjualan/excel', [ReportController::class, 'exportPenjualan'])->name('reports.sales_excel');
+    Route::get('/laporan/stok/excel', [ReportController::class, 'exportStokRw'])->name('reports.stock_excel');
     Route::get('/laporan/penjualan/csv', [ReportController::class, 'exportPenjualan'])->name('reports.sales_csv');
     Route::get('/laporan/stok/csv', [ReportController::class, 'exportStokRw'])->name('reports.stock_csv');
 });

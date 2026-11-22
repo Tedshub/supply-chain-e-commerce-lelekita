@@ -52,8 +52,8 @@ class OrderController extends Controller
             'products' => ProductResource::collection($daftarProduk),
             'rws' => RwResource::collection($daftarRw),
             'default_location' => [
-                'latitude' => $user->latitude ?? -6.2088,
-                'longitude' => $user->longitude ?? 106.8456,
+                'latitude' => $user->latitude ?? -6.995549,
+                'longitude' => $user->longitude ?? 110.373614,
                 'alamat' => $user->alamat ?? '',
             ],
         ]);

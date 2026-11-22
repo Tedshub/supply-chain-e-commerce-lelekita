@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import SuperadminLayout from '@/Layouts/SuperadminLayout';
+import ExportReportModal from '@/Components/ExportReportModal';
 import {
     BarChart3,
     FileSpreadsheet,
@@ -32,6 +34,18 @@ interface Props {
 }
 
 export default function LaporanIndex({ ringkasan, stok_rw }: Props) {
+    const [modalExport, setModalExport] = useState<{
+        open: boolean;
+        title: string;
+        desc: string;
+        url: string;
+    }>({
+        open: false,
+        title: '',
+        desc: '',
+        url: '',
+    });
+
     const formatRupiah = (angka: number) => {
         return new Intl.NumberFormat('id-ID', {
             style: 'currency',
@@ -40,9 +54,36 @@ export default function LaporanIndex({ ringkasan, stok_rw }: Props) {
         }).format(angka);
     };
 
+    const bukaModalPenjualan = () => {
+        setModalExport({
+            open: true,
+            title: 'Export Laporan Penjualan (Excel)',
+            desc: 'Pilih rentang tanggal transaksi penjualan untuk diunduh dalam format file Microsoft Excel (.xls).',
+            url: route('superadmin.reports.sales_excel'),
+        });
+    };
+
+    const bukaModalStok = () => {
+        setModalExport({
+            open: true,
+            title: 'Export Laporan Stok Kolam RW (Excel)',
+            desc: 'Pilih rentang tanggal pembaruan stok kolam RW untuk diunduh dalam format file Microsoft Excel (.xls).',
+            url: route('superadmin.reports.stock_excel'),
+        });
+    };
+
     return (
         <SuperadminLayout>
-            <Head title="Laporan & Rekap - Superadmin" />
+            <Head title="Laporan & Rekap Penjualan — Superadmin" />
+
+            {/* Modal Pilihan Rentang Tanggal Ekspor Excel */}
+            <ExportReportModal
+                isOpen={modalExport.open}
+                onClose={() => setModalExport((prev) => ({ ...prev, open: false }))}
+                title={modalExport.title}
+                description={modalExport.desc}
+                downloadUrl={modalExport.url}
+            />
 
             <div className="space-y-6 max-w-6xl">
                 {/* Header */}
@@ -58,21 +99,23 @@ export default function LaporanIndex({ ringkasan, stok_rw }: Props) {
                     </div>
 
                     {/* Export Buttons */}
-                    <div className="flex items-center gap-2">
-                        <a
-                            href={route('superadmin.reports.sales_csv')}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2F6B4F] text-white text-xs font-bold hover:bg-[#17302B] transition-all shadow-sm"
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={bukaModalPenjualan}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2F6B4F] text-white text-xs font-bold hover:bg-[#17302B] transition-all shadow-sm active:scale-95 cursor-pointer"
                         >
                             <Download className="w-4 h-4 text-[#8DBF6A]" />
-                            Export Penjualan (.csv)
-                        </a>
-                        <a
-                            href={route('superadmin.reports.stock_csv')}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#17302B]/15 text-[#17302B] text-xs font-bold hover:bg-[#F6F2EA] transition-all shadow-sm"
+                            <span>Export Penjualan (.xlsx)</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={bukaModalStok}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#17302B]/15 text-[#17302B] text-xs font-bold hover:bg-[#F6F2EA] transition-all shadow-sm active:scale-95 cursor-pointer"
                         >
                             <FileSpreadsheet className="w-4 h-4 text-[#2F6B4F]" />
-                            Export Stok RW (.csv)
-                        </a>
+                            <span>Export Stok RW (.xlsx)</span>
+                        </button>
                     </div>
                 </div>
 
@@ -102,7 +145,7 @@ export default function LaporanIndex({ ringkasan, stok_rw }: Props) {
 
                     <div className="bg-white p-5 rounded-2xl border border-[#17302B]/10 shadow-sm">
                         <div className="flex items-center justify-between text-gray-500 mb-2">
-                            <span className="text-xs font-bold uppercase tracking-wider">Pesanan Berjalan</span>
+                            <span className="text-xs font-bold uppercase tracking-wider">Pesanan Aktif</span>
                             <ShoppingBag className="w-4 h-4 text-[#EE7358]" />
                         </div>
                         <div className="text-2xl font-black text-[#17302B]">
@@ -113,68 +156,78 @@ export default function LaporanIndex({ ringkasan, stok_rw }: Props) {
 
                     <div className="bg-white p-5 rounded-2xl border border-[#17302B]/10 shadow-sm">
                         <div className="flex items-center justify-between text-gray-500 mb-2">
-                            <span className="text-xs font-bold uppercase tracking-wider">Total Kolam RW</span>
+                            <span className="text-xs font-bold uppercase tracking-wider">Total RW Aktif</span>
                             <Building2 className="w-4 h-4 text-[#2F6B4F]" />
                         </div>
                         <div className="text-2xl font-black text-[#17302B]">
-                            {ringkasan.total_rw} RW
+                            {ringkasan.total_rw}
                         </div>
-                        <div className="text-[11px] text-gray-400 mt-1">Jaringan operasional</div>
+                        <div className="text-[11px] text-gray-400 mt-1">Kelompok kolam terdaftar</div>
                     </div>
                 </div>
 
-                {/* Tabel Rekap Stok per RW */}
-                <div className="bg-white rounded-2xl border border-[#17302B]/10 overflow-hidden shadow-sm">
-                    <div className="p-4 bg-[#F6F2EA]/60 border-b border-[#17302B]/10 flex items-center justify-between">
+                {/* Table Ringkasan Stok per RW */}
+                <div className="bg-white rounded-2xl border border-[#17302B]/10 shadow-sm overflow-hidden">
+                    <div className="p-5 border-b border-gray-100 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <Warehouse className="w-4 h-4 text-[#2F6B4F]" />
-                            <h2 className="text-xs font-black uppercase tracking-wider text-[#17302B]">
-                                Rekap Stok Seluruh Kolam RW
-                            </h2>
+                            <Warehouse className="w-5 h-5 text-[#2F6B4F]" />
+                            <h2 className="font-extrabold text-[#17302B] text-base">Inventaris Stok Kolam Seluruh RW</h2>
                         </div>
-                        <span className="text-xs text-gray-500">Live data dari database</span>
+                        <span className="text-xs font-semibold text-gray-500">
+                            {stok_rw.length} Titik Kolam Terdata
+                        </span>
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                            <thead className="bg-[#F6F2EA] text-[#17302B]/70 uppercase font-black tracking-wider text-[10px] border-b border-[#17302B]/10">
+                        <table className="w-full text-left text-sm">
+                            <thead className="bg-[#F6F2EA]/60 text-xs font-bold uppercase tracking-wider text-[#17302B]/70 border-b border-gray-100">
                                 <tr>
-                                    <th className="py-3 px-4">Nama RW & Alamat</th>
-                                    <th className="py-3 px-4">Status RW</th>
-                                    <th className="py-3 px-4 text-right">Stok Fisik (Kg)</th>
-                                    <th className="py-3 px-4 text-right">Dipesan (Kg)</th>
-                                    <th className="py-3 px-4 text-right">Tersedia (Kg)</th>
+                                    <th className="px-5 py-3">Nama RW</th>
+                                    <th className="px-5 py-3">Alamat</th>
+                                    <th className="px-5 py-3">Status</th>
+                                    <th className="px-5 py-3 text-right">Stok Fisik (Kg)</th>
+                                    <th className="px-5 py-3 text-right">Dipesan (Kg)</th>
+                                    <th className="px-5 py-3 text-right">Tersedia (Kg)</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#17302B]/5">
+                            <tbody className="divide-y divide-gray-100 font-medium">
                                 {stok_rw.map((rw) => (
-                                    <tr key={rw.id} className="hover:bg-[#F6F2EA]/40 transition-colors">
-                                        <td className="py-3 px-4">
-                                            <div className="font-bold text-[#17302B] text-sm">{rw.nama}</div>
-                                            <div className="text-gray-500 text-xs truncate max-w-sm">{rw.alamat}</div>
+                                    <tr key={rw.id} className="hover:bg-gray-50/80 transition-colors">
+                                        <td className="px-5 py-3.5 font-bold text-[#17302B]">
+                                            {rw.nama}
                                         </td>
-                                        <td className="py-3 px-4">
-                                            {rw.is_active ? (
-                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8DBF6A]/20 text-[#2F6B4F]">
-                                                    Aktif
-                                                </span>
-                                            ) : (
-                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
-                                                    Nonaktif
-                                                </span>
-                                            )}
+                                        <td className="px-5 py-3.5 text-xs text-gray-500 max-w-xs truncate">
+                                            {rw.alamat}
                                         </td>
-                                        <td className="py-3 px-4 text-right font-medium text-gray-700">
+                                        <td className="px-5 py-3.5">
+                                            <span
+                                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                                    rw.is_active
+                                                        ? 'bg-emerald-100 text-emerald-800'
+                                                        : 'bg-stone-100 text-stone-600'
+                                                }`}
+                                            >
+                                                {rw.is_active ? 'Aktif' : 'Nonaktif'}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5 text-right font-mono text-gray-700">
                                             {rw.total_stok_kg} kg
                                         </td>
-                                        <td className="py-3 px-4 text-right font-medium text-amber-600">
+                                        <td className="px-5 py-3.5 text-right font-mono text-amber-700">
                                             {rw.total_dipesan_kg} kg
                                         </td>
-                                        <td className="py-3 px-4 text-right font-black text-[#2F6B4F] text-sm">
+                                        <td className="px-5 py-3.5 text-right font-mono font-bold text-[#2F6B4F]">
                                             {rw.total_tersedia_kg} kg
                                         </td>
                                     </tr>
                                 ))}
+                                {stok_rw.length === 0 && (
+                                    <tr>
+                                        <td colSpan={6} className="px-5 py-8 text-center text-gray-400 text-xs">
+                                            Belum ada data kolam RW yang terdaftar.
+                                        </td>
+                                    </tr>
+                                )}
                             </tbody>
                         </table>
                     </div>

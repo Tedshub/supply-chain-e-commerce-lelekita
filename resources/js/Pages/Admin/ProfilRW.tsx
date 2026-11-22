@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import PetaLeaflet from '@/Components/PetaLeaflet';
 import { Rw } from '@/types';
-import { MapPin, Navigation, Building2, CreditCard } from 'lucide-react';
+import { MapPin, Navigation, Building2, CreditCard, Clock } from 'lucide-react';
 
 interface ProfilRWProps {
     rw: { data: Rw };
@@ -10,6 +11,24 @@ interface ProfilRWProps {
 
 export default function ProfilRW({ rw }: ProfilRWProps) {
     const dataRw = rw.data;
+
+    // Parsing jam operasional dari database (e.g. "08:00 - 17:00 WIB")
+    const parseJam = (val: string) => {
+        const match = (val || '').match(/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})(?:\s*([A-Za-z]+))?/);
+        if (match) {
+            return {
+                buka: match[1],
+                tutup: match[2],
+                zona: match[3] || 'WIB',
+            };
+        }
+        return { buka: '08:00', tutup: '17:00', zona: 'WIB' };
+    };
+
+    const initialJam = parseJam(dataRw.jam_pengambilan);
+    const [jamBuka, setJamBuka] = useState(initialJam.buka);
+    const [jamTutup, setJamTutup] = useState(initialJam.tutup);
+    const [zonaWaktu, setZonaWaktu] = useState(initialJam.zona);
 
     const { data, setData, put, processing, errors } = useForm({
         nama: dataRw.nama,
@@ -23,6 +42,13 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
         nomor_rekening: dataRw.nomor_rekening || '',
         atas_nama_rekening: dataRw.atas_nama_rekening || '',
     });
+
+    const handleJamChange = (buka: string, tutup: string, zona: string) => {
+        setJamBuka(buka);
+        setJamTutup(tutup);
+        setZonaWaktu(zona);
+        setData('jam_pengambilan', `${buka} - ${tutup} ${zona}`);
+    };
 
     const deteksiLokasi = () => {
         if (!navigator.geolocation) return;

@@ -7,6 +7,7 @@ import {
     Package,
     ClipboardCheck,
     MapPin,
+    BarChart3,
     LogOut,
     Home,
 } from 'lucide-react';
@@ -44,6 +45,13 @@ export default function AdminLayout({ children }: PropsWithChildren) {
             href: route('admin.rw_profile.edit'),
             active: currentUrl.startsWith('/admin/profil-rw'),
             icon: MapPin,
+        },
+        {
+            nama: 'Laporan & Rekap',
+            labelMobile: 'Laporan',
+            href: route('admin.reports.index'),
+            active: currentUrl.startsWith('/admin/laporan'),
+            icon: BarChart3,
         },
     ];
 
@@ -153,7 +161,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
 
             {/* Mobile App Style Bottom Navigation Tab Bar (Hanya tampil di tampilan mobile < lg) */}
             <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-lg border-t border-[#17302B]/10 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-2 py-1.5">
-                <div className="grid grid-cols-5 items-center justify-around max-w-md mx-auto">
+                <div className="grid grid-cols-6 items-center justify-around max-w-md mx-auto">
                     {navItems.map((item) => {
                         const Icon = item.icon;
                         return (

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
+import CartDrawer from '@/Components/CartDrawer';
 import { Order } from '@/types';
 import { Package, Clock, ArrowRight, CheckCircle2, AlertCircle, ShoppingBag } from 'lucide-react';
 
@@ -14,13 +16,15 @@ interface PesananProps {
 
 export default function Pesanan({ orders }: PesananProps) {
     const daftarPesanan = orders.data || [];
+    const [bukaKeranjang, setBukaKeranjang] = useState(false);
 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans">
             <Head title="Pesanan Saya — LeleKita" />
 
             <FlashMessage />
-            <Navbar />
+            <Navbar onBukaKeranjang={() => setBukaKeranjang(prev => !prev)} />
+            <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
 
             <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 pb-24 md:pb-16">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
@@ -57,6 +61,13 @@ export default function Pesanan({ orders }: PesananProps) {
                             <span>Mulai Belanja</span>
                             <ArrowRight className="w-4 h-4" />
                         </a>
+                        <button
+                            onClick={() => setBukaKeranjang(true)}
+                            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-[#17302B]/15 text-[#17302B] font-bold text-sm shadow-sm hover:bg-[#F6F2EA] transition-all"
+                        >
+                            <ShoppingBag className="w-4 h-4" />
+                            <span>Buka Keranjang</span>
+                        </button>
                     </div>
                 ) : (
                     <div className="space-y-4">
@@ -71,27 +82,26 @@ export default function Pesanan({ orders }: PesananProps) {
                                             {order.kode_pesanan}
                                         </span>
                                         <span
-                                            className={`text-xs font-bold px-3 py-1 rounded-full ${
-                                                order.status.value === 'SELESAI'
-                                                    ? 'bg-emerald-100 text-emerald-800'
-                                                    : order.status.value === 'SIAP_DIAMBIL'
+                                            className={`text-xs font-bold px-3 py-1 rounded-full ${order.status.value === 'SELESAI'
+                                                ? 'bg-emerald-100 text-emerald-800'
+                                                : order.status.value === 'SIAP_DIAMBIL'
                                                     ? 'bg-green-100 text-green-800 animate-pulse'
                                                     : order.status.value === 'DIBAYAR'
-                                                    ? 'bg-blue-100 text-blue-800'
-                                                    : order.status.value === 'DIBATALKAN'
-                                                    ? 'bg-rose-100 text-rose-800'
-                                                    : order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' && order.status.value === 'MENUNGGU_PEMBAYARAN'
-                                                    ? 'bg-amber-100 text-amber-800'
-                                                    : order.status.value === 'MENUNGGU_PEMBAYARAN'
-                                                    ? 'bg-amber-100 text-amber-800'
-                                                    : 'bg-rose-100 text-rose-800'
-                                            }`}
+                                                        ? 'bg-blue-100 text-blue-800'
+                                                        : order.status.value === 'DIBATALKAN'
+                                                            ? 'bg-rose-100 text-rose-800'
+                                                            : order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' && order.status.value === 'MENUNGGU_PEMBAYARAN'
+                                                                ? 'bg-amber-100 text-amber-800'
+                                                                : order.status.value === 'MENUNGGU_PEMBAYARAN'
+                                                                    ? 'bg-amber-100 text-amber-800'
+                                                                    : 'bg-rose-100 text-rose-800'
+                                                }`}
                                         >
                                             {order.status.value === 'DIBATALKAN'
                                                 ? 'Dibatalkan'
                                                 : order.payment?.status?.value === 'MENUNGGU_KONFIRMASI' && order.status.value === 'MENUNGGU_PEMBAYARAN'
-                                                ? 'Menunggu Konfirmasi Penjual'
-                                                : order.status.label}
+                                                    ? 'Menunggu Konfirmasi Penjual'
+                                                    : order.status.label}
                                         </span>
                                     </div>
 

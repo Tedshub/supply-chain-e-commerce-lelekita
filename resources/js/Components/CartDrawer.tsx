@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ambilKeranjang, ubahQtyKeranjang, kosongkanKeranjang, CartItem } from '@/Utils/cart';
-import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
-import { Link } from '@inertiajs/react';
+import { ambilKeranjang, ubahQtyKeranjang, CartItem } from '@/Utils/cart';
+import { X, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { PageProps } from '@/types';
 
 interface CartDrawerProps {
     isOpen: boolean;
@@ -9,6 +10,9 @@ interface CartDrawerProps {
 }
 
 export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
+    const { auth } = usePage<PageProps>().props;
+    const isLoggedIn = !!auth?.user;
+
     const [items, setItems] = useState<CartItem[]>([]);
 
     const muatKeranjang = () => {
@@ -27,7 +31,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     const totalKg = items.reduce((sum, item) => sum + item.kg_per_unit * item.qty, 0);
 
     return (
-        <div className="fixed inset-0 bottom-16 md:bottom-0 z-40 overflow-hidden">
+        <div className="fixed inset-0 bottom-16 md:bottom-0 z-50 overflow-hidden">
             {/* Backdrop (tidak menutupi tab button di mobile karena batas bawah bottom-16) */}
             <div
                 className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
@@ -44,7 +48,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                         </div>
                         <button
                             onClick={onClose}
-                            className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors"
+                            className="p-1.5 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
                             aria-label="Tutup keranjang"
                         >
                             <X className="w-5 h-5" />
@@ -79,8 +83,9 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 
                                     <div className="flex items-center gap-2">
                                         <button
+                                            type="button"
                                             onClick={() => ubahQtyKeranjang(item.product_id, item.qty - 1)}
-                                            className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold text-stone-700 text-sm transition-colors"
+                                            className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold text-stone-700 text-sm transition-colors cursor-pointer"
                                         >
                                             -
                                         </button>
@@ -88,8 +93,9 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                                             {item.qty}
                                         </span>
                                         <button
+                                            type="button"
                                             onClick={() => ubahQtyKeranjang(item.product_id, item.qty + 1)}
-                                            className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold text-stone-700 text-sm transition-colors"
+                                            className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold text-stone-700 text-sm transition-colors cursor-pointer"
                                         >
                                             +
                                         </button>
@@ -113,12 +119,18 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                                 </span>
                             </div>
 
+                            {!isLoggedIn && (
+                                <p className="text-[11px] text-amber-800 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 text-center font-medium">
+                                    Silakan masuk akun terlebih dahulu untuk melanjutkan checkout.
+                                </p>
+                            )}
+
                             <Link
-                                href={route('user.checkout')}
+                                href={isLoggedIn ? route('user.checkout') : route('login')}
                                 onClick={onClose}
-                                className="w-full py-3 sm:py-3.5 px-4 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-bold flex items-center justify-center gap-2 shadow-lg transition-all text-xs sm:text-sm"
+                                className="w-full py-3 sm:py-3.5 px-4 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-bold flex items-center justify-center gap-2 shadow-lg transition-all text-xs sm:text-sm active:scale-95 text-center"
                             >
-                                <span>Lanjut ke Checkout</span>
+                                <span>{isLoggedIn ? 'Lanjut ke Checkout' : 'Masuk untuk Checkout'}</span>
                                 <ArrowRight className="w-4 h-4" />
                             </Link>
                         </div>

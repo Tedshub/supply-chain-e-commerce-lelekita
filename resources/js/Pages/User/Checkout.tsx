@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage, Link } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
@@ -34,6 +34,8 @@ interface CheckoutProps {
 }
 
 export default function Checkout({ products, rws, default_location }: CheckoutProps) {
+    const { auth } = usePage<any>().props;
+    const isLoggedIn = !!auth?.user;
     const [keranjang, setKeranjang] = useState<CartItem[]>([]);
     const [copiedRekening, setCopiedRekening] = useState(false);
 
@@ -141,6 +143,10 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (!isLoggedIn) {
+            window.location.href = route('login');
+            return;
+        }
         post(route('user.checkout.store'), {
             forceFormData: true,
             onSuccess: () => {
@@ -159,16 +165,21 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
             <FlashMessage />
             <Navbar />
 
+            {/* Banner Status GPS Sticky di Bawah Navbar */}
+            {(!hasRealGps || isGpsDisconnected) && (
+                <div className="sticky top-16 sm:top-20 z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
+                    <GpsNotificationBanner
+                        hasRealGps={hasRealGps}
+                        isDisconnected={isGpsDisconnected}
+                        permissionState={gpsPermissionState}
+                        onRecheck={deteksiLokasiGps}
+                        isLoading={loadingGps}
+                        message={gpsStatusMsg}
+                    />
+                </div>
+            )}
+
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 pb-24 md:pb-16">
-                {/* Banner Status GPS & Permintaan Izin Otomatis / Ketika Terputus */}
-                <GpsNotificationBanner
-                    isDisconnected={isGpsDisconnected}
-                    permissionState={gpsPermissionState}
-                    onRecheck={deteksiLokasiGps}
-                    isLoading={loadingGps}
-                    message={gpsStatusMsg}
-                    className="mb-6"
-                />
 
                 <div className="mb-8">
                     <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
@@ -502,14 +513,32 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                                     </span>
                                 </div>
 
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="w-full py-4 px-6 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95 disabled:opacity-50"
-                                >
-                                    <span>{processing ? 'Memproses Pesanan...' : 'Buat Pesanan Sekarang'}</span>
-                                    <ArrowRight className="w-5 h-5" />
-                                </button>
+                                {!isLoggedIn ? (
+                                    <div className="space-y-3">
+                                        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+                                            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                            <span>
+                                                Anda sedang melihat keranjang sebagai tamu. Masuk ke akun Anda untuk menyelesaikan checkout & pemesanan lele.
+                                            </span>
+                                        </div>
+                                        <Link
+                                            href={route('login')}
+                                            className="w-full py-4 px-6 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95"
+                                        >
+                                            <span>Checkout</span>
+                                            <ArrowRight className="w-5 h-5" />
+                                        </Link>
+                                    </div>
+                                ) : (
+                                    <button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="w-full py-4 px-6 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-xl transition-all active:scale-95 disabled:opacity-50"
+                                    >
+                                        <span>{processing ? 'Memproses Pesanan...' : 'Buat Pesanan Sekarang'}</span>
+                                        <ArrowRight className="w-5 h-5" />
+                                    </button>
+                                )}
 
                                 <div className="flex items-center justify-center gap-2 text-xs text-stone-500 font-medium">
                                     <ShieldCheck className="w-4 h-4 text-[#2F6B4F]" />
