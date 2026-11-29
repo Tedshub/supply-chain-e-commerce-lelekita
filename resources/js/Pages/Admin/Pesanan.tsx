@@ -489,10 +489,14 @@ export default function Pesanan({
                                 </div>
                                 <div>
                                     <h3 className="font-bold text-lg text-[#17302B]">
-                                        Konfirmasi Pembayaran
+                                        {modalKonfirmasiBayar.order?.payment?.metode === 'COD'
+                                            ? 'Konfirmasi Pesanan COD'
+                                            : 'Konfirmasi Pembayaran'}
                                     </h3>
                                     <p className="text-xs text-stone-500">
-                                        Pastikan pembayaran telah benar-benar diterima
+                                        {modalKonfirmasiBayar.order?.payment?.metode === 'COD'
+                                            ? 'Setujui pesanan bayar di tempat (COD) dari pembeli'
+                                            : 'Pastikan pembayaran telah benar-benar diterima'}
                                     </p>
                                 </div>
                             </div>
@@ -537,7 +541,7 @@ export default function Pesanan({
                         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
                             {modalKonfirmasiBayar.order?.payment?.metode === 'COD' ? (
                                 <p>
-                                    Konfirmasi ini menandakan Anda telah menerima <b>uang tunai secara pas</b> dari pembeli di kolam lele RW.
+                                    Konfirmasi ini menandakan Anda menyetujui pesanan COD dari pembeli. Status pesanan akan dialihkan ke tahap <b>Siap Diambil</b> dan pembayaran tunai diterima saat lele diambil di kolam RW.
                                 </p>
                             ) : (
                                 <p>
@@ -562,7 +566,13 @@ export default function Pesanan({
                                 className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all active:scale-95 disabled:opacity-50"
                             >
                                 <Check className="w-4 h-4" />
-                                <span>{isSubmitting ? 'Memproses...' : 'Ya, Konfirmasi Lunas'}</span>
+                                <span>
+                                    {isSubmitting
+                                        ? 'Memproses...'
+                                        : modalKonfirmasiBayar.order?.payment?.metode === 'COD'
+                                        ? 'Konfirmasi COD'
+                                        : 'Ya, Konfirmasi Lunas'}
+                                </span>
                             </button>
                         </div>
                     </div>

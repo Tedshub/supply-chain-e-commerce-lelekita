@@ -58,10 +58,6 @@ export default function GpsNotificationBanner({
                             <div className="space-y-0.5">
                                 <div className="font-extrabold text-xs sm:text-sm text-emerald-950 flex items-center gap-2">
                                     <span>Lokasi Anda berhasil diperbarui</span>
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-200/60 text-emerald-900 text-[10px] font-bold">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                                        GPS Aktif
-                                    </span>
                                 </div>
                                 <p className="text-xs text-emerald-900/80 leading-relaxed">
                                     {message || 'Titik koordinat lokasi Anda terdeteksi. Sistem menampilkan stok kolam RW dan jarak terdekat secara akurat.'}

@@ -3,11 +3,15 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
+import PetaLeaflet from '@/Components/PetaLeaflet';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
-import { ShoppingBag, Network, MapPin, Navigation, Clock, Phone, Building2 } from 'lucide-react';
+import { ShoppingBag, Network, MapPin, Navigation, Clock, Phone, Building2, Eye, EyeOff } from 'lucide-react';
 import AOS from 'aos';
+
+const DEFAULT_LATITUDE = -6.995549;
+const DEFAULT_LONGITUDE = 110.373614;
 
 interface Props {
     initialRole?: 'pembeli' | 'admin_rw';
@@ -17,6 +21,8 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
     const [roleDipilih, setRoleDipilih] = useState<'pembeli' | 'admin_rw'>(initialRole);
     const [pesanGps, setPesanGps] = useState<string>('');
     const [sedangDeteksiGps, setSedangDeteksiGps] = useState<boolean>(false);
+    const [tampilPassword, setTampilPassword] = useState(false);
+    const [tampilKonfirmasiPassword, setTampilKonfirmasiPassword] = useState(false);
 
     useEffect(() => {
         AOS.refresh();
@@ -33,14 +39,23 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
         // Field khusus Pengelola RW
         nama_rw: '',
         alamat_rw: '',
-        jam_pengambilan: '08:00',
-        latitude: '' as string | number,
-        longitude: '' as string | number,
+        jam_buka: '08:00',
+        jam_tutup: '17:00',
+        latitude: (initialRole === 'admin_rw' ? DEFAULT_LATITUDE : '') as string | number,
+        longitude: (initialRole === 'admin_rw' ? DEFAULT_LONGITUDE : '') as string | number,
     });
+
+    const activeLatitude = Number(data.latitude) || DEFAULT_LATITUDE;
+    const activeLongitude = Number(data.longitude) || DEFAULT_LONGITUDE;
 
     const gantiTipeAkun = (tipe: 'pembeli' | 'admin_rw') => {
         setRoleDipilih(tipe);
-        setData('tipe_akun', tipe);
+        setData((prev) => ({
+            ...prev,
+            tipe_akun: tipe,
+            latitude: tipe === 'admin_rw' ? (prev.latitude || DEFAULT_LATITUDE) : prev.latitude,
+            longitude: tipe === 'admin_rw' ? (prev.longitude || DEFAULT_LONGITUDE) : prev.longitude,
+        }));
         setTimeout(() => AOS.refresh(), 100);
     };
 
@@ -62,11 +77,11 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
                     latitude: lat,
                     longitude: lng,
                 }));
-                setPesanGps(`Koordinat terdeteksi: ${lat}, ${lng}`);
+                setPesanGps(`Lokasi GPS terdeteksi: ${lat}, ${lng}`);
                 setSedangDeteksiGps(false);
             },
             () => {
-                setPesanGps('Izin GPS tidak diberikan. Silakan isi koordinat secara manual atau biarkan default.');
+                setPesanGps('Izin GPS tidak diberikan. Silakan sentuh/klik pada peta untuk menentukan titik lokasi.');
                 setSedangDeteksiGps(false);
             },
             { enableHighAccuracy: true, timeout: 10000 }
@@ -224,33 +239,61 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <InputLabel htmlFor="password" value="Kata Sandi" />
-                            <TextInput
-                                id="password"
-                                type="password"
-                                name="password"
-                                value={data.password}
-                                className="block w-full"
-                                autoComplete="new-password"
-                                placeholder="Min. 8 karakter"
-                                onChange={(e) => setData('password', e.target.value)}
-                                required
-                            />
+                            <div className="relative">
+                                <TextInput
+                                    id="password"
+                                    type={tampilPassword ? 'text' : 'password'}
+                                    name="password"
+                                    value={data.password}
+                                    className="block w-full pr-10"
+                                    autoComplete="new-password"
+                                    placeholder="Min. 8 karakter"
+                                    onChange={(e) => setData('password', e.target.value)}
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setTampilPassword(!tampilPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#17302B] transition-colors focus:outline-none cursor-pointer"
+                                    aria-label={tampilPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                >
+                                    {tampilPassword ? (
+                                        <EyeOff className="w-4 h-4" />
+                                    ) : (
+                                        <Eye className="w-4 h-4" />
+                                    )}
+                                </button>
+                            </div>
                             <InputError message={errors.password} className="mt-1" />
                         </div>
 
                         <div>
                             <InputLabel htmlFor="password_confirmation" value="Ulangi Kata Sandi" />
-                            <TextInput
-                                id="password_confirmation"
-                                type="password"
-                                name="password_confirmation"
-                                value={data.password_confirmation}
-                                className="block w-full"
-                                autoComplete="new-password"
-                                placeholder="Ulangi kata sandi"
-                                onChange={(e) => setData('password_confirmation', e.target.value)}
-                                required
-                            />
+                            <div className="relative">
+                                <TextInput
+                                    id="password_confirmation"
+                                    type={tampilKonfirmasiPassword ? 'text' : 'password'}
+                                    name="password_confirmation"
+                                    value={data.password_confirmation}
+                                    className="block w-full pr-10"
+                                    autoComplete="new-password"
+                                    placeholder="Ulangi kata sandi"
+                                    onChange={(e) => setData('password_confirmation', e.target.value)}
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setTampilKonfirmasiPassword(!tampilKonfirmasiPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#17302B] transition-colors focus:outline-none cursor-pointer"
+                                    aria-label={tampilKonfirmasiPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                >
+                                    {tampilKonfirmasiPassword ? (
+                                        <EyeOff className="w-4 h-4" />
+                                    ) : (
+                                        <Eye className="w-4 h-4" />
+                                    )}
+                                </button>
+                            </div>
                             <InputError message={errors.password_confirmation} className="mt-1" />
                         </div>
                     </div>
@@ -294,33 +337,60 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
                         </div>
 
                         <div>
-                            <InputLabel htmlFor="jam_pengambilan" value="Jam Layanan Pengambilan Warga" />
-                            <div className="relative">
-                                <TextInput
-                                    id="jam_pengambilan"
-                                    type="time"
-                                    name="jam_pengambilan"
-                                    value={data.jam_pengambilan}
-                                    className="block w-full pl-9 font-mono font-bold"
-                                    onChange={(e) => setData('jam_pengambilan', e.target.value)}
-                                />
-                                <Clock className="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" />
+                            <InputLabel htmlFor="jam_buka" value="Jam Operasional Pengambilan" />
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label htmlFor="jam_buka" className="block text-[11px] font-semibold text-stone-500 mb-1">
+                                        Jam Buka
+                                    </label>
+                                    <div className="relative">
+                                        <TextInput
+                                            id="jam_buka"
+                                            type="time"
+                                            name="jam_buka"
+                                            value={data.jam_buka}
+                                            className="block w-full pl-9 font-mono font-bold"
+                                            onChange={(e) => setData('jam_buka', e.target.value)}
+                                        />
+                                        <Clock className="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" />
+                                    </div>
+                                    <InputError message={(errors as any).jam_buka} className="mt-1" />
+                                </div>
+                                <div>
+                                    <label htmlFor="jam_tutup" className="block text-[11px] font-semibold text-stone-500 mb-1">
+                                        Jam Tutup
+                                    </label>
+                                    <div className="relative">
+                                        <TextInput
+                                            id="jam_tutup"
+                                            type="time"
+                                            name="jam_tutup"
+                                            value={data.jam_tutup}
+                                            className="block w-full pl-9 font-mono font-bold"
+                                            onChange={(e) => setData('jam_tutup', e.target.value)}
+                                        />
+                                        <Clock className="w-4 h-4 text-stone-400 absolute left-3 top-3 pointer-events-none" />
+                                    </div>
+                                    <InputError message={(errors as any).jam_tutup} className="mt-1" />
+                                </div>
                             </div>
-                            <InputError message={errors.jam_pengambilan} className="mt-1" />
+                            <p className="text-[10px] text-stone-500 mt-1.5">
+                                Tentukan jam buka dan jam tutup pengambilan lele oleh pembeli.
+                            </p>
                         </div>
 
-                        {/* Koordinat Geolocation */}
+                        {/* Peta Interaktif Titik Kolam RW */}
                         <div className="p-3.5 rounded-2xl bg-[#F6F2EA]/80 border border-[#17302B]/10 space-y-2.5">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-bold text-[#17302B] flex items-center gap-1.5">
                                     <MapPin className="w-3.5 h-3.5 text-[#2F6B4F]" />
-                                    <span>Titik Koordinat Kolam (Lat/Long)</span>
+                                    <span>Titik Lokasi Kolam di Peta Satelit</span>
                                 </span>
                                 <button
                                     type="button"
                                     onClick={deteksiLokasiKolam}
                                     disabled={sedangDeteksiGps}
-                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2F6B4F] hover:text-[#17302B] disabled:opacity-50"
+                                    className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#8DBF6A]/20 text-[#2F6B4F] hover:bg-[#8DBF6A]/30 transition-colors disabled:opacity-50 cursor-pointer"
                                 >
                                     <Navigation className="w-3 h-3" />
                                     <span>{sedangDeteksiGps ? 'Mendeteksi...' : 'Ambil GPS Saat Ini'}</span>
@@ -331,36 +401,46 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
                                 <p className="text-[11px] text-[#2F6B4F] font-semibold">{pesanGps}</p>
                             )}
 
-                            <div className="grid grid-cols-2 gap-2 text-xs">
-                                <div>
-                                    <TextInput
-                                        id="latitude"
-                                        type="number"
-                                        step="any"
-                                        name="latitude"
-                                        value={data.latitude}
-                                        placeholder="Latitude (cth: -6.229)"
-                                        className="!py-1.5 text-xs"
-                                        onChange={(e) => setData('latitude', e.target.value)}
-                                    />
-                                    <InputError message={errors.latitude} className="mt-1" />
+                            <PetaLeaflet
+                                center={[activeLatitude, activeLongitude]}
+                                zoom={17}
+                                allowPickLocation={true}
+                                onPilihTitik={(lat, lng) => {
+                                    setData((prev) => ({
+                                        ...prev,
+                                        latitude: lat,
+                                        longitude: lng,
+                                    }));
+                                    setPesanGps(`Titik dipilih dari peta: ${lat}, ${lng}`);
+                                }}
+                                markers={[
+                                    {
+                                        id: 'titik-kolam-rw',
+                                        latitude: activeLatitude,
+                                        longitude: activeLongitude,
+                                        title: data.nama_rw || 'Titik Kolam RW',
+                                        badge: 'Titik Kolam',
+                                        isUser: false,
+                                    },
+                                ]}
+                                className="h-60 sm:h-72 w-full rounded-2xl border border-[#17302B]/15 shadow-inner"
+                            />
+
+                            <div className="flex items-center justify-between text-[11px] text-stone-600 px-0.5">
+                                <div className="flex items-center gap-1.5 font-mono text-[10px] sm:text-[11px] bg-white px-2.5 py-1 rounded-lg border border-[#17302B]/10 shadow-xs">
+                                    <span className="font-sans font-bold text-[#2F6B4F]">Koordinat:</span>
+                                    <span className="font-semibold text-[#17302B]">{activeLatitude.toFixed(6)}, {activeLongitude.toFixed(6)}</span>
                                 </div>
-                                <div>
-                                    <TextInput
-                                        id="longitude"
-                                        type="number"
-                                        step="any"
-                                        name="longitude"
-                                        value={data.longitude}
-                                        placeholder="Longitude (cth: 106.858)"
-                                        className="!py-1.5 text-xs"
-                                        onChange={(e) => setData('longitude', e.target.value)}
-                                    />
-                                    <InputError message={errors.longitude} className="mt-1" />
-                                </div>
+                                <span className="text-[10px] text-stone-500 italic hidden sm:inline">
+                                    Sentuh peta untuk memilih titik
+                                </span>
                             </div>
+
+                            <InputError message={errors.latitude} className="mt-1" />
+                            <InputError message={errors.longitude} className="mt-1" />
+
                             <p className="text-[10px] text-stone-500">
-                                Koordinat dipakai oleh algoritma jarak otomatis untuk mencocokkan pembeli terdekat.
+                                Koordinat dipakai oleh algoritma jarak otomatis untuk mencocokkan pembeli terdekat dengan kolam RW Anda.
                             </p>
                         </div>
                     </div>

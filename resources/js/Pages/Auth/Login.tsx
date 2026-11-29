@@ -5,8 +5,8 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEventHandler, useEffect } from 'react';
-import { LogIn, KeyRound } from 'lucide-react';
+import { FormEventHandler, useEffect, useState } from 'react';
+import { LogIn, KeyRound, Eye, EyeOff } from 'lucide-react';
 import AOS from 'aos';
 
 export default function Login({
@@ -16,6 +16,7 @@ export default function Login({
     status?: string;
     canResetPassword: boolean;
 }) {
+    const [tampilPassword, setTampilPassword] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -91,16 +92,30 @@ export default function Login({
                             </Link>
                         )}
                     </div>
-                    <TextInput
-                        id="password"
-                        type="password"
-                        name="password"
-                        value={data.password}
-                        className="block w-full"
-                        autoComplete="current-password"
-                        placeholder="••••••••"
-                        onChange={(e) => setData('password', e.target.value)}
-                    />
+                    <div className="relative">
+                        <TextInput
+                            id="password"
+                            type={tampilPassword ? 'text' : 'password'}
+                            name="password"
+                            value={data.password}
+                            className="block w-full pr-10"
+                            autoComplete="current-password"
+                            placeholder="••••••••"
+                            onChange={(e) => setData('password', e.target.value)}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setTampilPassword(!tampilPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#17302B] transition-colors focus:outline-none cursor-pointer"
+                            aria-label={tampilPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                        >
+                            {tampilPassword ? (
+                                <EyeOff className="w-4 h-4" />
+                            ) : (
+                                <Eye className="w-4 h-4" />
+                            )}
+                        </button>
+                    </div>
                     <InputError message={errors.password} className="mt-1.5" />
                 </div>
 
@@ -128,40 +143,6 @@ export default function Login({
                     </PrimaryButton>
                 </div>
             </form>
-
-            {/* Quick Demo Fill Helper */}
-            <div className="mt-6 pt-5 border-t border-[#17302B]/10" data-aos="fade-up" data-aos-delay="150">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2.5">
-                    <KeyRound className="w-3.5 h-3.5 text-[#2F6B4F]" />
-                    <span>Akun Demo Cepat (Klik untuk Isi):</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-                    <button
-                        type="button"
-                        onClick={() => isiAkunDemo('warga.kembangarum@lelekita.id')}
-                        className="px-2 py-1.5 rounded-lg border border-gray-200 hover:border-[#2F6B4F] hover:bg-[#F6F2EA] text-[#17302B] font-medium transition-colors text-center truncate"
-                        title="Pembeli: warga.kembangarum@lelekita.id / password"
-                    >
-                        Pembeli
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => isiAkunDemo('banguds@lelekita.id')}
-                        className="px-2 py-1.5 rounded-lg border border-gray-200 hover:border-[#2F6B4F] hover:bg-[#F6F2EA] text-[#17302B] font-medium transition-colors text-center truncate"
-                        title="Admin RW: banguds@lelekita.id / password"
-                    >
-                        Admin RW
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => isiAkunDemo('superadmin@lelekita.id')}
-                        className="px-2 py-1.5 rounded-lg border border-gray-200 hover:border-[#2F6B4F] hover:bg-[#F6F2EA] text-[#17302B] font-medium transition-colors text-center truncate"
-                        title="Superadmin: superadmin@lelekita.id / password"
-                    >
-                        Superadmin
-                    </button>
-                </div>
-            </div>
 
             {/* Link to Register */}
             <div className="mt-6 pt-4 border-t border-[#17302B]/10 text-center space-y-1.5 text-xs text-[#17302B]/70" data-aos="fade-up" data-aos-delay="200">

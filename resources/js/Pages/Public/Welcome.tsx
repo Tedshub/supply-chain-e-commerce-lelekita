@@ -166,7 +166,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
             </Head>
 
             <FlashMessage />
-            <Navbar onBukaKeranjang={isAdminOrSuperadmin ? undefined : () => setBukaKeranjang((prev) => !prev)} />
+            <Navbar onBukaKeranjang={isAdminOrSuperadmin ? undefined : () => setBukaKeranjang((prev) => !prev)} onTutupKeranjang={() => setBukaKeranjang(false)} />
             {!isAdminOrSuperadmin && (
                 <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
             )}

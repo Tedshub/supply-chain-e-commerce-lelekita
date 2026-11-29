@@ -15,9 +15,10 @@ import { ambilKeranjang, CartItem } from '@/Utils/cart';
 
 interface NavbarProps {
     onBukaKeranjang?: () => void;
+    onTutupKeranjang?: () => void;
 }
 
-export default function Navbar({ onBukaKeranjang }: NavbarProps) {
+export default function Navbar({ onBukaKeranjang, onTutupKeranjang }: NavbarProps) {
     const { auth } = usePage<PageProps>().props;
     const [jumlahItem, setJumlahItem] = useState(0);
     const [currentPath, setCurrentPath] = useState('');
@@ -283,6 +284,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                     {/* Tab 1: Beranda */}
                     <Link
                         href="/"
+                        onClick={() => onTutupKeranjang?.()}
                         className={`flex flex-col items-center justify-center py-1 transition-all ${
                             isBeranda && !window.location.hash
                                 ? 'text-[#2F6B4F] font-bold'
@@ -302,7 +304,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                     {/* Tab 2: Katalog (Menuju Section RW Penyedia Lele) */}
                     <a
                         href="/#kolam-rw"
-                        onClick={handleMulaiBelanja}
+                        onClick={(e) => { handleMulaiBelanja(e); onTutupKeranjang?.(); }}
                         className="flex flex-col items-center justify-center py-1 text-stone-500 hover:text-[#2F6B4F] transition-all"
                     >
                         <div className="p-1 rounded-full hover:bg-[#2F6B4F]/10">
@@ -358,6 +360,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                     {/* Tab 4: Jaringan RW */}
                     <a
                         href="/#jaringan-rw"
+                        onClick={() => onTutupKeranjang?.()}
                         className="flex flex-col items-center justify-center py-1 text-stone-500 hover:text-[#2F6B4F] transition-all"
                     >
                         <div className="p-1 rounded-full hover:bg-[#2F6B4F]/10">
@@ -371,6 +374,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                         auth.user.role === 'admin' ? (
                             <Link
                                 href={route('admin.dashboard')}
+                                onClick={() => onTutupKeranjang?.()}
                                 className="flex flex-col items-center justify-center py-1 text-stone-500 hover:text-[#2F6B4F] transition-all"
                             >
                                 <div className="p-1 rounded-full hover:bg-[#2F6B4F]/10">
@@ -383,6 +387,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                         ) : auth.user.role === 'superadmin' ? (
                             <Link
                                 href={route('superadmin.dashboard')}
+                                onClick={() => onTutupKeranjang?.()}
                                 className="flex flex-col items-center justify-center py-1 text-stone-500 hover:text-[#EE7358] transition-all"
                             >
                                 <div className="p-1 rounded-full hover:bg-[#EE7358]/10">
@@ -395,6 +400,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                         ) : (
                             <Link
                                 href={route('user.orders.index')}
+                                onClick={() => onTutupKeranjang?.()}
                                 className={`flex flex-col items-center justify-center py-1 transition-all ${
                                     isPesanan
                                         ? 'text-[#2F6B4F] font-bold'
@@ -414,6 +420,7 @@ export default function Navbar({ onBukaKeranjang }: NavbarProps) {
                     ) : (
                         <Link
                             href={route('login')}
+                            onClick={() => onTutupKeranjang?.()}
                             className="flex flex-col items-center justify-center py-1 text-stone-500 hover:text-[#2F6B4F] transition-all"
                         >
                             <div className="p-1 rounded-full hover:bg-[#2F6B4F]/10">

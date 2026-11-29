@@ -113,7 +113,7 @@ export default function PesananIndex({ orders, rws, filters }: PesananIndexProps
                                     <th className="p-4">Alokasi Titik RW</th>
                                     <th className="p-4">Total</th>
                                     <th className="p-4">Status Pesanan</th>
-                                    <th className="p-4">Pembayaran Midtrans</th>
+                                    <th className="p-4">Metode Pembayaran</th>
                                     <th className="p-4">Waktu</th>
                                 </tr>
                             </thead>

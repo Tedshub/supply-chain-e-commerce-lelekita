@@ -73,6 +73,10 @@ export default function PetaLeaflet({
             markersGroup.current = group;
             mapInstance.current = map;
 
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 250);
+
             if (allowPickLocation && onPilihTitik) {
                 map.on('click', (e: L.LeafletMouseEvent) => {
                     const { lat, lng } = e.latlng;

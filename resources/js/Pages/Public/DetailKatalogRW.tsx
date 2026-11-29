@@ -147,7 +147,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
             </Head>
 
             <FlashMessage />
-            <Navbar onBukaKeranjang={isAdminOrSuperadmin ? undefined : () => setBukaKeranjang((prev) => !prev)} />
+            <Navbar onBukaKeranjang={isAdminOrSuperadmin ? undefined : () => setBukaKeranjang((prev) => !prev)} onTutupKeranjang={() => setBukaKeranjang(false)} />
             {!isAdminOrSuperadmin && (
                 <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
             )}

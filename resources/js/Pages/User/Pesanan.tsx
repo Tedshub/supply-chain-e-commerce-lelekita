@@ -37,7 +37,7 @@ export default function Pesanan({ orders }: PesananProps) {
             <Head title="Pesanan Saya — LeleKita" />
 
             <FlashMessage />
-            <Navbar onBukaKeranjang={() => setBukaKeranjang(prev => !prev)} />
+            <Navbar onBukaKeranjang={() => setBukaKeranjang(prev => !prev)} onTutupKeranjang={() => setBukaKeranjang(false)} />
             <CartDrawer isOpen={bukaKeranjang} onClose={() => setBukaKeranjang(false)} />
 
             <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 pb-24 md:pb-16">
