@@ -134,15 +134,19 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30 pb-20 md:pb-0">
             <Head>
-                <title>{`Katalog Lele Segar ${dataRw.nama} — LeleKita`}</title>
+                <title>{`Katalog Lele Segar ${dataRw.nama} — Lele Kita Kembangarum`}</title>
                 <meta
                     name="description"
-                    content={`Pesan lele segar bioflok langsung dari ${dataRw.nama}. Lokasi: ${dataRw.alamat}. Jam pengambilan: ${dataRw.jam_pengambilan || '08:00 - 17:00 WIB'}. Cek ketersediaan stok lele hari ini!`}
+                    content={`Pesan lele bioflok segar langsung dari ${dataRw.nama}, Kembangarum, Semarang Barat. Lokasi: ${dataRw.alamat}. Jam pengambilan: ${dataRw.jam_pengambilan || '08:00 - 17:00 WIB'}. Beli lele hidup atau lele bersih siap masak terdekat.`}
                 />
-                <meta property="og:title" content={`Katalog Lele Segar ${dataRw.nama} — LeleKita`} />
+                <meta
+                    name="keywords"
+                    content={`lele kita kembangarum, lele ${dataRw.nama}, lele segar kembangarum, lele semarang barat, kolam lele ${dataRw.nama}, lelekita kembangarum`}
+                />
+                <meta property="og:title" content={`Katalog Lele Segar ${dataRw.nama} — Lele Kita Kembangarum`} />
                 <meta
                     property="og:description"
-                    content={`Beli lele segar bioflok langsung dari kolam ${dataRw.nama}. Alamat: ${dataRw.alamat}.`}
+                    content={`Beli lele segar bioflok langsung dari kolam ${dataRw.nama}, Kelurahan Kembangarum, Semarang Barat. Alamat: ${dataRw.alamat}.`}
                 />
             </Head>
 

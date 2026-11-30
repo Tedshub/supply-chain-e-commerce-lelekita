@@ -153,15 +153,19 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30 pb-20 md:pb-0">
             <Head>
-                <title>Lele Segar Dekat dan Pasti — LeleKita</title>
+                <title>Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita</title>
                 <meta
                     name="description"
-                    content="Pesan lele hidup atau lele bersih berkualitas langsung dari kolam bioflok RW terdekat di lingkungan Anda. Stok real-time, bayar via transfer bank atau COD di tempat, ambil segar tanpa antre."
+                    content="Lele Kita Kembangarum — Pusat pemesanan lele bioflok segar, lele konsumsi hidup, dan lele bersih siap masak langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Jual lele terdekat, stok real-time, pesan online bayar di tempat (COD) atau transfer."
                 />
-                <meta property="og:title" content="LeleKita — Lele Segar Dekat dan Pasti" />
+                <meta
+                    name="keywords"
+                    content="lele kita kembangarum, lelekita kembangarum, lele kembangarum, lele kembangarum semarang, beli lele kembangarum, kolam lele kembangarum, lele segar semarang, jual lele semarang barat, lele bioflok terdekat, beli lele terdekat, pesan lele online, lele konsumsi segar, lele hidup, lele bersih siap masak, budidaya lele bioflok rw, lelekita, lele kita, supplier lele segar semarang"
+                />
+                <meta property="og:title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
                 <meta
                     property="og:description"
-                    content="Pesan lele bioflok segar berkualitas langsung dari kelompok kolam RW terdekat. Stok real-time, bayar via transfer bank atau COD."
+                    content="Lele Kita Kembangarum — Pesan lele bioflok segar berkualitas langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Stok real-time, bayar via transfer bank atau COD di tempat."
                 />
             </Head>
 
@@ -193,7 +197,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                             </h1>
 
                             <p className="text-base sm:text-lg text-[#17302B]/75 leading-relaxed max-w-xl">
-                                Pesan lele hidup atau lele bersih berkualitas langsung dari kolam bioflok RW terdekat di lingkungan Anda. Stok real-time, bayar via transfer bank atau COD di tempat, ambil segar tanpa antre.
+                                <strong>LeleKita</strong> menghubungkan Anda langsung dengan pembudidaya lele bioflok. Pesan lele hidup atau lele bersih berkualitas dengan stok real-time, pembayaran COD atau transfer, dan pengambilan segar tanpa antre.
                             </p>
 
                             {/* Tombol Kolam Terdekat & Status Lokasi */}

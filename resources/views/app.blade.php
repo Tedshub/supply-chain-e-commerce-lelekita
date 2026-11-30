@@ -4,14 +4,18 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>LeleKita — Lele Segar Dekat dan Pasti</title>
+        <title inertia>Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita</title>
 
         <!-- SEO Primary Meta Tags -->
-        <meta name="title" content="LeleKita — Lele Segar Dekat dan Pasti" />
-        <meta name="description" content="Pesan lele hidup atau lele bersih berkualitas langsung dari kolam bioflok RW terdekat di lingkungan Anda. Stok real-time, bayar via transfer bank atau COD di tempat." />
-        <meta name="keywords" content="lele segar, lele bioflok, beli lele terdekat, lele semarang, budidaya lele rw, kelompok kolam lele, lelekita" />
-        <meta name="author" content="LeleKita" />
+        <meta name="title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
+        <meta name="description" content="Lele Kita Kembangarum — Pusat pemesanan lele bioflok segar, lele konsumsi hidup, dan lele bersih siap masak langsung dari kelompok kolam RW Kelurahan Kembangarum, Semarang Barat. Jual lele terdekat, stok real-time, bayar via transfer bank atau COD di tempat." />
+        <meta name="keywords" content="lele kita kembangarum, lelekita kembangarum, lele kembangarum, lele kembangarum semarang, beli lele kembangarum, kolam lele kembangarum, lele segar semarang, jual lele semarang barat, lele bioflok terdekat, beli lele terdekat, pesan lele online, lele konsumsi segar, lele hidup terdekat, lele bersih siap masak, budidaya lele bioflok rw, lelekita, lele kita, supplier lele segar semarang, harga lele per kg semarang" />
+        <meta name="author" content="LeleKita Kembangarum" />
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+        <meta name="geo.region" content="ID-JT" />
+        <meta name="geo.placename" content="Kembangarum, Semarang Barat" />
+        <meta name="geo.position" content="-6.995549;110.373614" />
+        <meta name="ICBM" content="-6.995549, 110.373614" />
         <link rel="canonical" href="{{ url()->current() }}" />
 
         <!-- Google Search Console Verification -->
@@ -22,17 +26,17 @@
         <!-- Open Graph / Facebook / WhatsApp -->
         <meta property="og:type" content="website" />
         <meta property="og:url" content="{{ url()->current() }}" />
-        <meta property="og:title" content="LeleKita — Lele Segar Dekat dan Pasti" />
-        <meta property="og:description" content="Pesan lele hidup atau lele bersih berkualitas langsung dari kolam bioflok RW terdekat di lingkungan Anda. Stok real-time, ambil segar tanpa antre." />
+        <meta property="og:title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
+        <meta property="og:description" content="Lele Kita Kembangarum — Pusat pemesanan lele bioflok segar berkualitas langsung dari kolam RW Kelurahan Kembangarum, Semarang Barat. Stok real-time, bayar di tempat (COD) atau transfer." />
         <meta property="og:image" content="{{ asset('lele.png') }}" />
         <meta property="og:locale" content="id_ID" />
-        <meta property="og:site_name" content="LeleKita" />
+        <meta property="og:site_name" content="LeleKita Kembangarum" />
 
         <!-- Twitter Card -->
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="{{ url()->current() }}" />
-        <meta name="twitter:title" content="LeleKita — Lele Segar Dekat dan Pasti" />
-        <meta name="twitter:description" content="Pesan lele hidup atau lele bersih segar langsung dari kolam bioflok RW terdekat di lingkungan Anda." />
+        <meta name="twitter:title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
+        <meta name="twitter:description" content="Lele Kita Kembangarum — Pesan lele bioflok segar langsung dari kolam warga RW Kelurahan Kembangarum, Semarang Barat." />
         <meta name="twitter:image" content="{{ asset('lele.png') }}" />
 
         <!-- Structured Data (JSON-LD) Schema.org untuk Google Search -->
@@ -40,20 +44,35 @@
         {!! json_encode([
             '@context' => 'https://schema.org',
             '@type' => 'LocalBusiness',
-            'name' => 'LeleKita',
+            'name' => 'Lele Kita Kembangarum',
+            'alternateName' => ['LeleKita', 'LeleKita Kembangarum', 'Lele Kembangarum', 'Budidaya Lele RW Kembangarum', 'Lele Segar Semarang'],
             'url' => url('/'),
             'logo' => asset('icon_lele.png'),
             'image' => asset('lele.png'),
-            'description' => 'Platform pemesanan lele bioflok segar berkualitas langsung dari jaringan kelompok kolam RW terdekat.',
+            'description' => 'Platform pemesanan lele bioflok segar, lele hidup, dan lele bersih langsung dari kelompok kolam RW Kelurahan Kembangarum, Kecamatan Semarang Barat.',
             'priceRange' => '$$',
             'currenciesAccepted' => 'IDR',
             'paymentAccepted' => 'Cash, Bank Transfer',
             'address' => [
                 '@type' => 'PostalAddress',
-                'addressLocality' => 'Semarang',
+                'streetAddress' => 'Kelurahan Kembangarum, Kecamatan Semarang Barat',
+                'addressLocality' => 'Kembangarum, Semarang Barat',
                 'addressRegion' => 'Jawa Tengah',
+                'postalCode' => '50183',
                 'addressCountry' => 'ID',
             ],
+            'geo' => [
+                '@type' => 'GeoCoordinates',
+                'latitude' => -6.995549,
+                'longitude' => 110.373614,
+            ],
+            'areaServed' => [
+                'Kembangarum',
+                'Semarang Barat',
+                'Kota Semarang',
+                'Jawa Tengah',
+            ],
+            'keywords' => 'Lele Kita kembangarum, lele bioflok semarang, beli lele segar terdekat, kolam lele kembangarum, lelekita',
         ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
         </script>
 
