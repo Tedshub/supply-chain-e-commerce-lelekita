@@ -253,3 +253,8 @@ Tulis feature test (Pest/PHPUnit) untuk logika yang paling rawan salah:
 - [x] Pergeseran lokasi mencatat alasan, mengirim notifikasi ke user, dan menyesuaikan stok kedua RW.
 - [x] Landing page mengikuti referensi, bermerek "LeleKita", responsif, angka dinamis.
 - [x] Dependency baru sudah dicek di `composer.json`/`package.json` dan diberitahukan ke user.
+
+
+aku ingin menambahkan fitur atau halaman baru "User" yang dapat diakses user role superadmin, dimana pada halaman User terdapat list semua user yang terdaftar legkap dengan badge identitas rolenya, terdapat pagination, search user berdasarkan nama atau email, dan setiap user dapat dimanajemen update passwordnya atau dihapus akunnya, terdapat juga button tambah user dengan isian sama seperti saat registrasi akun namun ada pilihan role yang akan digunakan user yang ingin ditambahkan superadmin.
+
+kerjakan dengan efektif

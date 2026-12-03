@@ -17,6 +17,7 @@ use App\Http\Controllers\Superadmin\PaymentController as SuperadminPaymentContro
 use App\Http\Controllers\Superadmin\ProductController as SuperadminProductController;
 use App\Http\Controllers\Superadmin\ReportController;
 use App\Http\Controllers\Superadmin\RwController as SuperadminRwController;
+use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
 use App\Http\Controllers\User\OrderController as UserOrderController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -98,6 +99,10 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::get('/pembayaran', [SuperadminPaymentController::class, 'index'])->name('payments.index');
     Route::get('/admin-rw', [SuperadminAdminController::class, 'index'])->name('admins.index');
     Route::post('/admin-rw', [SuperadminAdminController::class, 'store'])->name('admins.store');
+    Route::get('/users', [SuperadminUserController::class, 'index'])->name('users.index');
+    Route::post('/users', [SuperadminUserController::class, 'store'])->name('users.store');
+    Route::patch('/users/{user}/password', [SuperadminUserController::class, 'updatePassword'])->name('users.update_password');
+    Route::delete('/users/{user}', [SuperadminUserController::class, 'destroy'])->name('users.destroy');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/penjualan/excel', [ReportController::class, 'exportPenjualan'])->name('reports.sales_excel');
     Route::get('/laporan/stok/excel', [ReportController::class, 'exportStokSemuaRw'])->name('reports.stock_excel');

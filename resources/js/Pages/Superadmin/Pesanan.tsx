@@ -124,13 +124,19 @@ export default function PesananIndex({ orders, rws, filters }: PesananIndexProps
                                             {order.kode_pesanan}
                                         </td>
                                         <td className="p-4">
-                                            <div className="font-semibold text-stone-800">{order.user?.name}</div>
-                                            <div className="text-[11px] text-stone-500">{order.user?.email}</div>
+                                            {order.user ? (
+                                                <>
+                                                    <div className="font-semibold text-stone-800">{order.user.name}</div>
+                                                    <div className="text-[11px] text-stone-500">{order.user.email}</div>
+                                                </>
+                                            ) : (
+                                                <div className="font-semibold italic text-rose-600">Akun Telah Dihapus</div>
+                                            )}
                                         </td>
                                         <td className="p-4">
                                             {order.allocations?.map((a) => (
                                                 <div key={a.id} className="font-medium text-stone-700">
-                                                    • {a.rw?.nama} ({a.jumlah_kg} kg)
+                                                    • {a.rw ? a.rw.nama : <span className="italic text-rose-600">Akun penjual telah dihapus</span>} ({a.jumlah_kg} kg)
                                                     {a.dialihkan_dari_rw && (
                                                         <span className="text-[10px] text-amber-700 block">
                                                             (Dialihkan dari {a.dialihkan_dari_rw.nama})

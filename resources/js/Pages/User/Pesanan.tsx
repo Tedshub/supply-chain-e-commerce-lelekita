@@ -169,10 +169,12 @@ export default function Pesanan({ orders }: PesananProps) {
 
                                     {/* Allocations summary */}
                                     {order.allocations && order.allocations.length > 0 && (
-                                        <div className="text-xs text-[#2F6B4F] font-medium flex items-center gap-1.5">
+                                        <div className="text-xs text-[#2F6B4F] font-medium flex flex-wrap items-center gap-1.5">
                                             <span>Ambil di:</span>
                                             <span className="font-bold">
-                                                {order.allocations.map((a) => a.rw?.nama).filter(Boolean).join(' & ')}
+                                                {order.allocations
+                                                    .map((a) => a.rw?.nama || 'Akun penjual telah dihapus')
+                                                    .join(' & ')}
                                             </span>
                                         </div>
                                     )}

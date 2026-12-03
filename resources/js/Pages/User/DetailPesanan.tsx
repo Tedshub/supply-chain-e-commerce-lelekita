@@ -77,15 +77,17 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
     };
 
     // Siapkan marker peta
-    const petaMarkers = (pesanan.allocations || []).map((alokasi) => ({
-        id: `rw-${alokasi.id}`,
-        latitude: alokasi.rw?.latitude || 0,
-        longitude: alokasi.rw?.longitude || 0,
-        title: alokasi.rw?.nama || 'RW Pengambilan',
-        description: `${alokasi.rw?.alamat} (${alokasi.jumlah_kg} kg lele)`,
-        badge: `${alokasi.jumlah_kg} kg`,
-        isUser: false,
-    }));
+    const petaMarkers = (pesanan.allocations || [])
+        .filter((alokasi) => alokasi.rw && alokasi.rw.latitude && alokasi.rw.longitude)
+        .map((alokasi) => ({
+            id: `rw-${alokasi.id}`,
+            latitude: alokasi.rw!.latitude,
+            longitude: alokasi.rw!.longitude,
+            title: alokasi.rw!.nama,
+            description: `${alokasi.rw!.alamat} (${alokasi.jumlah_kg} kg lele)`,
+            badge: `${alokasi.jumlah_kg} kg`,
+            isUser: false,
+        }));
 
     if (pesanan.latitude && pesanan.longitude) {
         petaMarkers.push({
@@ -226,25 +228,40 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                                 <div className="text-xs font-bold text-[#2F6B4F] uppercase tracking-wider">
                                                     Titik Pengambilan #{idx + 1}
                                                 </div>
-                                                <h3 className="text-base font-extrabold text-[#17302B] mt-0.5">
-                                                    {alokasi.rw?.nama}
-                                                </h3>
-                                                <p className="text-xs text-stone-600 mt-1">
-                                                    {alokasi.rw?.alamat}
-                                                </p>
+                                                {alokasi.rw ? (
+                                                    <>
+                                                        <h3 className="text-base font-extrabold text-[#17302B] mt-0.5">
+                                                            {alokasi.rw.nama}
+                                                        </h3>
+                                                        <p className="text-xs text-stone-600 mt-1">
+                                                            {alokasi.rw.alamat}
+                                                        </p>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <h3 className="text-base font-extrabold text-rose-600 italic mt-0.5">
+                                                            Akun penjual telah dihapus
+                                                        </h3>
+                                                        <p className="text-xs text-stone-500 mt-1">
+                                                            Data pengelola kolam RW sudah tidak tersedia karena akun penjual telah dihapus.
+                                                        </p>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
 
-                                        <div className="pt-2 border-t border-[#17302B]/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-stone-600">
-                                            <div className="flex items-center gap-1.5">
-                                                <Clock className="w-3.5 h-3.5 text-[#2F6B4F]" />
-                                                <span>Jam: {alokasi.rw?.jam_pengambilan || '08:00 - 17:00 WIB'}</span>
+                                        {alokasi.rw && (
+                                            <div className="pt-2 border-t border-[#17302B]/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-stone-600">
+                                                <div className="flex items-center gap-1.5">
+                                                    <Clock className="w-3.5 h-3.5 text-[#2F6B4F]" />
+                                                    <span>Jam: {alokasi.rw.jam_pengambilan || '08:00 - 17:00 WIB'}</span>
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
+                                                    <Phone className="w-3.5 h-3.5 text-[#2F6B4F]" />
+                                                    <span>Kontak: {alokasi.rw.kontak}</span>
+                                                </div>
                                             </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <Phone className="w-3.5 h-3.5 text-[#2F6B4F]" />
-                                                <span>Kontak: {alokasi.rw?.kontak}</span>
-                                            </div>
-                                        </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>
@@ -398,7 +415,7 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                             ) : (
                                 <div className="space-y-4">
                                     {/* Info Rekening Bank RW */}
-                                    {rwBank && (
+                                    {rwBank ? (
                                         <div className="p-4 rounded-2xl bg-[#F6F2EA] border border-[#17302B]/10 space-y-2 text-xs">
                                             <div className="text-[11px] font-bold text-[#EE7358] uppercase">
                                                 Rekening Pengelola ({rwBank.nama})
@@ -437,6 +454,10 @@ export default function DetailPesanan({ order }: DetailPesananProps) {
                                                     {rwBank.atas_nama_rekening || '—'}
                                                 </span>
                                             </div>
+                                        </div>
+                                    ) : (
+                                        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold italic">
+                                            Akun penjual telah dihapus — informasi rekening pengelola tidak lagi tersedia.
                                         </div>
                                     )}
 

@@ -336,7 +336,11 @@ export default function Pesanan({
                                             <div className="text-stone-500 font-medium">Data Pembeli:</div>
                                             <div className="font-bold text-[#17302B] flex items-center gap-1.5">
                                                 <User className="w-3.5 h-3.5 text-[#2F6B4F]" />
-                                                <span>{alokasi.order?.user?.name || 'Pembeli'}</span>
+                                                {alokasi.order?.user ? (
+                                                    <span>{alokasi.order.user.name}</span>
+                                                ) : (
+                                                    <span className="italic text-rose-600">Akun Telah Dihapus</span>
+                                                )}
                                             </div>
                                             <div className="text-stone-600 flex items-center gap-1.5">
                                                 <Phone className="w-3.5 h-3.5 text-[#2F6B4F]" />
@@ -519,7 +523,7 @@ export default function Pesanan({
                             <div className="flex justify-between items-center">
                                 <span className="text-stone-500">Nama Pembeli:</span>
                                 <span className="font-bold text-stone-800">
-                                    {modalKonfirmasiBayar.order?.user?.name || 'Pembeli'}
+                                    {modalKonfirmasiBayar.order?.user?.name || 'Akun Telah Dihapus'}
                                 </span>
                             </div>
                             <div className="flex justify-between items-center">
@@ -616,7 +620,7 @@ export default function Pesanan({
                             <div className="flex justify-between items-center">
                                 <span className="text-stone-500">Pembeli:</span>
                                 <span className="font-bold text-stone-800">
-                                    {modalSiapDiambil.order?.user?.name || 'Pembeli'}
+                                    {modalSiapDiambil.order?.user?.name || 'Akun Telah Dihapus'}
                                 </span>
                             </div>
                             <div className="flex justify-between items-center">
@@ -699,7 +703,7 @@ export default function Pesanan({
                             <div className="flex justify-between items-center">
                                 <span className="text-stone-500">Pembeli:</span>
                                 <span className="font-bold text-stone-800">
-                                    {modalSelesai.order?.user?.name || 'Pembeli'}
+                                    {modalSelesai.order?.user?.name || 'Akun Telah Dihapus'}
                                 </span>
                             </div>
                             <div className="flex justify-between items-center">
@@ -969,7 +973,7 @@ export default function Pesanan({
                         <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 text-xs space-y-1 leading-relaxed">
                             <div className="font-bold">Pengembalian Dana Pembeli:</div>
                             <p>
-                                Pesanan <b>{modalRefund.order?.kode_pesanan}</b> ({modalRefund.order?.user?.name}) sejumlah <b>{modalRefund.order?.total_harga_format}</b>.
+                                Pesanan <b>{modalRefund.order?.kode_pesanan}</b> ({modalRefund.order?.user?.name || 'Akun Telah Dihapus'}) sejumlah <b>{modalRefund.order?.total_harga_format}</b>.
                                 Silakan transfer kembali dana ke rekening pembeli, lalu unggah bukti transfer refund di bawah ini. Status pesanan akan otomatis dibatalkan dan stok dirilis.
                             </p>
                         </div>

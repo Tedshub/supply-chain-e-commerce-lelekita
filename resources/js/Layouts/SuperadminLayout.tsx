@@ -9,6 +9,7 @@ import {
     ShoppingBag,
     CreditCard,
     Users,
+    UserCog,
     BarChart3,
     Home,
     LogOut,
@@ -65,6 +66,12 @@ export default function SuperadminLayout({ children }: PropsWithChildren) {
             href: route('superadmin.admins.index'),
             active: currentUrl.startsWith('/superadmin/admin-rw'),
             icon: Users,
+        },
+        {
+            nama: 'Kelola User',
+            href: route('superadmin.users.index'),
+            active: currentUrl.startsWith('/superadmin/users'),
+            icon: UserCog,
         },
         {
             nama: 'Laporan & Rekap',
