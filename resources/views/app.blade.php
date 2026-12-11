@@ -4,12 +4,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita</title>
+        <title inertia>Lele Kita Kembangarum — Lele Segar Dekat & Pasti | LeleKita</title>
 
         <!-- SEO Primary Meta Tags -->
-        <meta name="title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
-        <meta name="description" content="Lele Kita Kembangarum — Pusat pemesanan lele bioflok segar, lele konsumsi hidup, dan lele bersih siap masak langsung dari kelompok kolam RW Kelurahan Kembangarum, Semarang Barat. Jual lele terdekat, stok real-time, bayar via transfer bank atau COD di tempat." />
-        <meta name="keywords" content="lele kita kembangarum, lelekita kembangarum, lele kembangarum, lele kembangarum semarang, beli lele kembangarum, kolam lele kembangarum, lele segar semarang, jual lele semarang barat, lele bioflok terdekat, beli lele terdekat, pesan lele online, lele konsumsi segar, lele hidup terdekat, lele bersih siap masak, budidaya lele bioflok rw, lelekita, lele kita, supplier lele segar semarang, harga lele per kg semarang" />
+        <meta name="title" content="Lele Kita Kembangarum — Lele Segar Dekat & Pasti | LeleKita" />
+        <meta name="description" content="Lele Kita Kembangarum — Pusat pemesanan lele segar, lele konsumsi hidup, dan lele bersih siap masak langsung dari kelompok kolam RW Kelurahan Kembangarum, Semarang Barat. Jual lele terdekat, stok real-time, bayar via transfer bank atau COD di tempat." />
+        <meta name="keywords" content="lele kita kembangarum, lelekita kembangarum, lele kembangarum, lele kembangarum semarang, beli lele kembangarum, kolam lele kembangarum, lele segar semarang, jual lele semarang barat, lele segar terdekat, beli lele terdekat, pesan lele online, lele konsumsi segar, lele hidup terdekat, lele bersih siap masak, budidaya lele rw, lelekita, lele kita, supplier lele segar semarang, harga lele per kg semarang" />
         <meta name="author" content="LeleKita Kembangarum" />
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <meta name="geo.region" content="ID-JT" />
@@ -26,8 +26,8 @@
         <!-- Open Graph / Facebook / WhatsApp -->
         <meta property="og:type" content="website" />
         <meta property="og:url" content="{{ url()->current() }}" />
-        <meta property="og:title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
-        <meta property="og:description" content="Lele Kita Kembangarum — Pusat pemesanan lele bioflok segar berkualitas langsung dari kolam RW Kelurahan Kembangarum, Semarang Barat. Stok real-time, bayar di tempat (COD) atau transfer." />
+        <meta property="og:title" content="Lele Kita Kembangarum — Lele Segar Dekat & Pasti | LeleKita" />
+        <meta property="og:description" content="Lele Kita Kembangarum — Pusat pemesanan lele segar berkualitas langsung dari kolam RW Kelurahan Kembangarum, Semarang Barat. Stok real-time, bayar di tempat (COD) atau transfer." />
         <meta property="og:image" content="{{ asset('lele.png') }}" />
         <meta property="og:locale" content="id_ID" />
         <meta property="og:site_name" content="LeleKita Kembangarum" />
@@ -35,8 +35,8 @@
         <!-- Twitter Card -->
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="{{ url()->current() }}" />
-        <meta name="twitter:title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
-        <meta name="twitter:description" content="Lele Kita Kembangarum — Pesan lele bioflok segar langsung dari kolam warga RW Kelurahan Kembangarum, Semarang Barat." />
+        <meta name="twitter:title" content="Lele Kita Kembangarum — Lele Segar Dekat & Pasti | LeleKita" />
+        <meta name="twitter:description" content="Lele Kita Kembangarum — Pesan lele segar langsung dari kolam warga RW Kelurahan Kembangarum, Semarang Barat." />
         <meta name="twitter:image" content="{{ asset('lele.png') }}" />
 
         <!-- Structured Data (JSON-LD) Schema.org untuk Google Search -->
@@ -49,7 +49,7 @@
             'url' => url('/'),
             'logo' => asset('icon_lele.png'),
             'image' => asset('lele.png'),
-            'description' => 'Platform pemesanan lele bioflok segar, lele hidup, dan lele bersih langsung dari kelompok kolam RW Kelurahan Kembangarum, Kecamatan Semarang Barat.',
+            'description' => 'Platform pemesanan lele segar, lele hidup, dan lele bersih langsung dari kelompok kolam RW Kelurahan Kembangarum, Kecamatan Semarang Barat.',
             'priceRange' => '$$',
             'currenciesAccepted' => 'IDR',
             'paymentAccepted' => 'Cash, Bank Transfer',
@@ -72,7 +72,7 @@
                 'Kota Semarang',
                 'Jawa Tengah',
             ],
-            'keywords' => 'Lele Kita kembangarum, lele bioflok semarang, beli lele segar terdekat, kolam lele kembangarum, lelekita',
+            'keywords' => 'Lele Kita kembangarum, lele segar semarang, beli lele segar terdekat, kolam lele kembangarum, lelekita',
         ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
         </script>
 

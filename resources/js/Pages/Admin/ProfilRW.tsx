@@ -61,7 +61,7 @@ export default function ProfilRW({ rw }: ProfilRWProps) {
                         Profil & Titik Lokasi {dataRw.nama}
                     </h1>
                     <p className="text-sm text-stone-600 mt-1">
-                        Kelola data titik lokasi kolam bioflok dan informasi rekening bank RW Anda untuk menerima transfer pembayaran pembeli.
+                        Kelola data titik lokasi kolam dan informasi rekening bank RW Anda untuk menerima transfer pembayaran pembeli.
                     </p>
                 </div>
 

@@ -1,0 +1,45 @@
+=== DAFTAR AKUN SEEDER LELEKITA ===
+
+1. Superadmin LeleKita
+   Email    : superadmin@lelekita.id
+   Password : password
+
+2. Pak Santoso (Warga Kembangarum)
+   Email    : warga.kembangarum@lelekita.id
+   Password : password
+
+3. Admin Bang Ud's (Kelurahan)
+   Email    : banguds@lelekita.id
+   Password : password
+
+4. Admin Migunani (KWT)
+   Email    : migunani@lelekita.id
+   Password : password
+
+5. Admin Lebarnem (RW 06)
+   Email    : lebarnem@lelekita.id
+   Password : password
+
+6. Admin Mina Wiguna (RW 07)
+   Email    : minawiguna@lelekita.id
+   Password : password
+
+7. Admin Berkah Leleku (RW 08)
+   Email    : berkahleleku@lelekita.id
+   Password : password
+
+8. Admin Lek Kawet (RW 09)
+   Email    : lekkawet@lelekita.id
+   Password : password
+
+9. Admin Lee Kung (RW 10)
+   Email    : leekung@lelekita.id
+   Password : password
+
+10. Admin Bang Sul (RW 11)
+    Email    : bangsul@lelekita.id
+    Password : password
+
+11. Admin Leleku Berkah (RW 12)
+    Email    : lelekuberkah@lelekita.id
+    Password : password

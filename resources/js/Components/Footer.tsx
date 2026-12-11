@@ -16,7 +16,7 @@ export default function Footer({ showNavigation = true, className = '' }: Footer
                             lelekita<span className="text-[#EE7358]">.</span>
                         </span>
                         <p className="text-sm text-white/60 mt-1 max-w-md">
-                            Marketplace lele bioflok segar langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Segar, higienis, dan berdaya bersama warga.
+                            Marketplace lele segar langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Segar, higienis, dan berdaya bersama warga.
                         </p>
                     </div>
 

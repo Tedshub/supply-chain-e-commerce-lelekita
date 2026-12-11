@@ -82,7 +82,7 @@ export default function RwIndex({ rws }: RwIndexProps) {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <span className="text-xs font-bold uppercase tracking-widest text-[#EE7358]">
-                            Titik Bioflok Komunitas
+                            Titik Kolam Komunitas
                         </span>
                         <h1 className="text-3xl font-black text-[#17302B] mt-1">
                             Manajemen Jaringan RW

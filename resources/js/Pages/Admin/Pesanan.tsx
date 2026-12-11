@@ -922,7 +922,7 @@ export default function Pesanan({
                                     value={data.alasan}
                                     onChange={(e) => setData('alasan', e.target.value)}
                                     rows={3}
-                                    placeholder="Contoh: Kolam bioflok sedang pembersihan berkala, dialihkan ke kolam RW terdekat..."
+                                    placeholder="Contoh: Kolam sedang pembersihan berkala, dialihkan ke kolam RW terdekat..."
                                     className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-sm"
                                     required
                                 />

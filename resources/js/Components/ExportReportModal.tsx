@@ -9,6 +9,15 @@ interface ExportReportModalProps {
     downloadUrl: string;
 }
 
+type RangePreset = 'today' | '7days' | 'month' | 'all' | 'custom';
+
+function formatLocalDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 export default function ExportReportModal({
     isOpen,
     onClose,
@@ -16,11 +25,11 @@ export default function ExportReportModal({
     description,
     downloadUrl,
 }: ExportReportModalProps) {
-    const today = new Date().toISOString().split('T')[0];
-    const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-        .toISOString()
-        .split('T')[0];
+    const now = new Date();
+    const today = formatLocalDate(now);
+    const firstDayOfMonth = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
 
+    const [activeRange, setActiveRange] = useState<RangePreset>('month');
     const [isAllTime, setIsAllTime] = useState(false);
     const [tglMulai, setTglMulai] = useState(firstDayOfMonth);
     const [tglSelesai, setTglSelesai] = useState(today);
@@ -28,25 +37,27 @@ export default function ExportReportModal({
     if (!isOpen) return null;
 
     const setQuickRange = (range: 'today' | '7days' | 'month' | 'all') => {
+        setActiveRange(range);
+
         if (range === 'all') {
             setIsAllTime(true);
             return;
         }
 
         setIsAllTime(false);
-        const now = new Date();
-        const end = now.toISOString().split('T')[0];
+        const current = new Date();
+        const end = formatLocalDate(current);
         setTglSelesai(end);
 
         if (range === 'today') {
             setTglMulai(end);
         } else if (range === '7days') {
-            const past7 = new Date();
+            const past7 = new Date(current);
             past7.setDate(past7.getDate() - 7);
-            setTglMulai(past7.toISOString().split('T')[0]);
+            setTglMulai(formatLocalDate(past7));
         } else if (range === 'month') {
-            const first = new Date(now.getFullYear(), now.getMonth(), 1);
-            setTglMulai(first.toISOString().split('T')[0]);
+            const first = new Date(current.getFullYear(), current.getMonth(), 1);
+            setTglMulai(formatLocalDate(first));
         }
     };
 
@@ -98,8 +109,8 @@ export default function ExportReportModal({
                         <button
                             type="button"
                             onClick={() => setQuickRange('today')}
-                            className={`py-1.5 px-2 rounded-xl border transition-all text-center ${
-                                !isAllTime && tglMulai === today && tglSelesai === today
+                            className={`py-1.5 px-2 rounded-xl border transition-all text-center cursor-pointer ${
+                                activeRange === 'today'
                                     ? 'bg-[#2F6B4F] text-white border-[#2F6B4F]'
                                     : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
                             }`}
@@ -109,15 +120,19 @@ export default function ExportReportModal({
                         <button
                             type="button"
                             onClick={() => setQuickRange('7days')}
-                            className="py-1.5 px-2 rounded-xl border bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100 transition-all text-center"
+                            className={`py-1.5 px-2 rounded-xl border transition-all text-center cursor-pointer ${
+                                activeRange === '7days'
+                                    ? 'bg-[#2F6B4F] text-white border-[#2F6B4F]'
+                                    : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                            }`}
                         >
                             7 Hari
                         </button>
                         <button
                             type="button"
                             onClick={() => setQuickRange('month')}
-                            className={`py-1.5 px-2 rounded-xl border transition-all text-center ${
-                                !isAllTime && tglMulai === firstDayOfMonth && tglSelesai === today
+                            className={`py-1.5 px-2 rounded-xl border transition-all text-center cursor-pointer ${
+                                activeRange === 'month'
                                     ? 'bg-[#2F6B4F] text-white border-[#2F6B4F]'
                                     : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
                             }`}
@@ -127,8 +142,8 @@ export default function ExportReportModal({
                         <button
                             type="button"
                             onClick={() => setQuickRange('all')}
-                            className={`py-1.5 px-2 rounded-xl border transition-all text-center ${
-                                isAllTime
+                            className={`py-1.5 px-2 rounded-xl border transition-all text-center cursor-pointer ${
+                                activeRange === 'all'
                                     ? 'bg-[#2F6B4F] text-white border-[#2F6B4F]'
                                     : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
                             }`}
@@ -148,7 +163,11 @@ export default function ExportReportModal({
                             <input
                                 type="checkbox"
                                 checked={isAllTime}
-                                onChange={(e) => setIsAllTime(e.target.checked)}
+                                onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    setIsAllTime(checked);
+                                    setActiveRange(checked ? 'all' : 'custom');
+                                }}
                                 className="rounded text-[#2F6B4F] focus:ring-[#2F6B4F] w-4 h-4"
                             />
                             <span>Semua Waktu</span>
@@ -165,7 +184,10 @@ export default function ExportReportModal({
                                 <input
                                     type="date"
                                     value={tglMulai}
-                                    onChange={(e) => setTglMulai(e.target.value)}
+                                    onChange={(e) => {
+                                        setTglMulai(e.target.value);
+                                        setActiveRange('custom');
+                                    }}
                                     className="w-full text-xs rounded-xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] bg-white font-mono"
                                 />
                             </div>
@@ -178,7 +200,10 @@ export default function ExportReportModal({
                                 <input
                                     type="date"
                                     value={tglSelesai}
-                                    onChange={(e) => setTglSelesai(e.target.value)}
+                                    onChange={(e) => {
+                                        setTglSelesai(e.target.value);
+                                        setActiveRange('custom');
+                                    }}
                                     className="w-full text-xs rounded-xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] bg-white font-mono"
                                 />
                             </div>

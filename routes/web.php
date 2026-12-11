@@ -105,7 +105,7 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::delete('/users/{user}', [SuperadminUserController::class, 'destroy'])->name('users.destroy');
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/penjualan/excel', [ReportController::class, 'exportPenjualan'])->name('reports.sales_excel');
-    Route::get('/laporan/stok/excel', [ReportController::class, 'exportStokSemuaRw'])->name('reports.stock_excel');
+    Route::get('/laporan/stok/excel', [ReportController::class, 'exportStokRw'])->name('reports.stock_excel');
 });
 
 require __DIR__.'/auth.php';

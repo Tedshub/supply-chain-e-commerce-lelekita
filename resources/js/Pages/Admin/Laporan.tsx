@@ -110,7 +110,7 @@ export default function AdminLaporanIndex({ rw, ringkasan, ringkasan_status, sto
                             </h1>
                         </div>
                         <p className="text-sm text-[#17302B]/70 mt-1">
-                            Ringkasan performa penjualan lele dan inventaris stok kolam bioflok khusus {rw.nama}.
+                            Ringkasan performa penjualan lele dan inventaris stok kolam khusus {rw.nama}.
                         </p>
                     </div>
 

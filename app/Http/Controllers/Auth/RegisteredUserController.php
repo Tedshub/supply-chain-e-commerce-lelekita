@@ -23,7 +23,9 @@ class RegisteredUserController extends Controller
 {
     /**
      * Display the registration view.
+     * Dinonaktifkan: pendaftaran akun dilakukan oleh Superadmin.
      */
+    /*
     public function create(Request $request): Response
     {
         $roleAwal = $request->query('role', 'pembeli');
@@ -32,12 +34,15 @@ class RegisteredUserController extends Controller
             'initialRole' => in_array($roleAwal, ['pembeli', 'admin_rw']) ? $roleAwal : 'pembeli',
         ]);
     }
+    */
 
     /**
      * Handle an incoming registration request.
+     * Dinonaktifkan: pendaftaran akun dilakukan oleh Superadmin.
      *
      * @throws ValidationException
      */
+    /*
     public function store(Request $request): RedirectResponse
     {
         $tipeAkun = $request->input('tipe_akun', 'pembeli');
@@ -119,4 +124,5 @@ class RegisteredUserController extends Controller
 
         return redirect(route('dashboard', absolute: false))->with('success', 'Pendaftaran berhasil! Selamat berbelanja lele segar.');
     }
+    */
 }

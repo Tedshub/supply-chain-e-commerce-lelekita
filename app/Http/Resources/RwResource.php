@@ -14,6 +14,8 @@ class RwResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $canViewBankInfo = $request->user() !== null && ! $request->routeIs('home', 'rw.catalog', 'api.rw_terdekat');
+
         return [
             'id' => $this->id,
             'nama' => $this->nama,
@@ -26,9 +28,9 @@ class RwResource extends JsonResource
             'jam_tutup' => $this->jam_tutup ? substr((string) $this->jam_tutup, 0, 5) : '17:00',
             'jam_pengambilan' => $this->jam_pengambilan,
             'deskripsi' => $this->deskripsi,
-            'nama_bank' => $this->nama_bank,
-            'nomor_rekening' => $this->nomor_rekening,
-            'atas_nama_rekening' => $this->atas_nama_rekening,
+            'nama_bank' => $this->when($canViewBankInfo, $this->nama_bank),
+            'nomor_rekening' => $this->when($canViewBankInfo, $this->nomor_rekening),
+            'atas_nama_rekening' => $this->when($canViewBankInfo, $this->atas_nama_rekening),
             'jarak_km' => isset($this->jarak_km) ? (float) $this->jarak_km : null,
             'stocks' => $this->whenLoaded('stocks', function () {
                 return $this->stocks->map(function ($stok) {

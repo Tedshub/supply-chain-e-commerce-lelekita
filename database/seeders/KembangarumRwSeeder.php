@@ -2,13 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Enums\StockMovementType;
 use App\Enums\UserRole;
 use App\Models\Product;
 use App\Models\Rw;
-use App\Models\RwStock;
-use App\Models\StockMovement;
-use App\Models\StockOpname;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -60,8 +56,6 @@ class KembangarumRwSeeder extends Seeder
             foreach ($dataProduk as $item) {
                 Product::firstOrCreate(['slug' => $item['slug']], $item);
             }
-
-            $daftarProduk = Product::where('is_active', true)->get();
         }
 
         // Data 9 Kolam RW & Kelurahan Kembangarum, Semarang Barat
@@ -74,7 +68,7 @@ class KembangarumRwSeeder extends Seeder
                 'kontak' => '081228100001 (Bang Ud)',
                 'jam_buka' => '08:00:00',
                 'jam_tutup' => '17:00:00',
-                'deskripsi' => 'Sentra percontohan budidaya bioflok Kelurahan Kembangarum, Semarang Barat. Lele sehat, terawat, dan pakan terkontrol.',
+                'deskripsi' => 'Sentra percontohan budidaya lele Kelurahan Kembangarum, Semarang Barat. Lele sehat, terawat, dan pakan terkontrol.',
                 'admin_name' => "Admin Bang Ud's (Kelurahan)",
                 'admin_email' => 'banguds@lelekita.id',
                 'no_hp' => '081228100001',
@@ -88,7 +82,7 @@ class KembangarumRwSeeder extends Seeder
                 'kontak' => '081228100002 (Ibu Sri KWT)',
                 'jam_buka' => '08:00:00',
                 'jam_tutup' => '17:00:00',
-                'deskripsi' => 'Kelompok Wanita Tani (KWT) Migunani Kembangarum. Budidaya lele bioflok terpadu dengan sayuran segar perkotaan.',
+                'deskripsi' => 'Kelompok Wanita Tani (KWT) Migunani Kembangarum. Budidaya lele terpadu dengan sayuran segar perkotaan.',
                 'admin_name' => 'Admin Migunani (KWT)',
                 'admin_email' => 'migunani@lelekita.id',
                 'no_hp' => '081228100002',
@@ -166,7 +160,7 @@ class KembangarumRwSeeder extends Seeder
             ],
             [
                 'nama' => 'Bang Sul - RW 11',
-                'alamat' => 'Kolam Bioflok Bang Sul, Jl. Untung Suropati Gg. 4 RT 02/RW 11, Kembangarum, Kec. Semarang Barat, Kota Semarang',
+                'alamat' => 'Kolam Lele Bang Sul, Jl. Untung Suropati Gg. 4 RT 02/RW 11, Kembangarum, Kec. Semarang Barat, Kota Semarang',
                 'latitude' => -6.999100,
                 'longitude' => 110.371200,
                 'kontak' => '081228100008 (Bang Sul RW 11)',
@@ -218,7 +212,7 @@ class KembangarumRwSeeder extends Seeder
             );
 
             // 2. Buat atau perbarui akun Admin RW
-            $adminUser = User::updateOrCreate(
+            User::updateOrCreate(
                 ['email' => $dataRw['admin_email']],
                 [
                     'name' => $dataRw['admin_name'],
@@ -231,46 +225,6 @@ class KembangarumRwSeeder extends Seeder
                     'no_hp' => $dataRw['no_hp'],
                 ]
             );
-
-            // 3. Inisialisasi stok produk untuk RW ini
-            foreach ($daftarProduk as $idx => $produk) {
-                $stokAwalKg = $dataRw['stok_awal'][$idx] ?? 100.0;
-
-                $rwStock = RwStock::updateOrCreate(
-                    ['rw_id' => $rw->id, 'product_id' => $produk->id],
-                    [
-                        'stok_kg' => $stokAwalKg,
-                        'stok_dipesan_kg' => 0.0,
-                    ]
-                );
-
-                // Catat mutasi awal dan stock opname jika belum ada
-                $opnameAda = StockOpname::where('rw_id', $rw->id)
-                    ->where('product_id', $produk->id)
-                    ->exists();
-
-                if (! $opnameAda) {
-                    StockOpname::create([
-                        'rw_id' => $rw->id,
-                        'product_id' => $produk->id,
-                        'stok_sistem' => 0.0,
-                        'stok_fisik' => $stokAwalKg,
-                        'selisih' => $stokAwalKg,
-                        'catatan' => 'Inisialisasi stok awal kolam lele Kembangarum',
-                        'dilakukan_oleh' => $adminUser->id,
-                        'tanggal' => now(),
-                    ]);
-
-                    StockMovement::create([
-                        'rw_id' => $rw->id,
-                        'product_id' => $produk->id,
-                        'jenis' => StockMovementType::Opname,
-                        'jumlah' => $stokAwalKg,
-                        'catatan' => 'Panen perdana bioflok Kembangarum',
-                        'dilakukan_oleh' => $adminUser->id,
-                    ]);
-                }
-            }
         }
 
         // 4. Tambahkan akun pembeli demo yang berlokasi di Kembangarum

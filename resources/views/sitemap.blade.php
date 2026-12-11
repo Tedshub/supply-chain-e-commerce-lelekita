@@ -9,8 +9,8 @@
         <priority>1.0</priority>
         <image:image>
             <image:loc>{{ asset('lele.png') }}</image:loc>
-            <image:title>Lele Kita Kembangarum — Lele Segar Bioflok Semarang</image:title>
-            <image:caption>Pemesanan lele bioflok segar langsung dari kolam RW Kembangarum</image:caption>
+            <image:title>Lele Kita Kembangarum — Lele Segar Semarang</image:title>
+            <image:caption>Pemesanan lele segar langsung dari kolam RW Kembangarum</image:caption>
         </image:image>
     </url>
 

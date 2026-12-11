@@ -16,7 +16,6 @@ import {
     Phone,
     ShoppingBag,
     CheckCircle2,
-    CreditCard,
     ArrowRight,
     Navigation,
     Waves,
@@ -95,9 +94,6 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
             alamat: dataRw.alamat,
             kontak: dataRw.kontak,
             jam_pengambilan: dataRw.jam_pengambilan,
-            nama_bank: dataRw.nama_bank || undefined,
-            nomor_rekening: dataRw.nomor_rekening || undefined,
-            atas_nama_rekening: dataRw.atas_nama_rekening || undefined,
         });
         setBukaKeranjang(true);
     };
@@ -137,7 +133,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                 <title>{`Katalog Lele Segar ${dataRw.nama} — Lele Kita Kembangarum`}</title>
                 <meta
                     name="description"
-                    content={`Pesan lele bioflok segar langsung dari ${dataRw.nama}, Kembangarum, Semarang Barat. Lokasi: ${dataRw.alamat}. Jam pengambilan: ${dataRw.jam_pengambilan || '08:00 - 17:00 WIB'}. Beli lele hidup atau lele bersih siap masak terdekat.`}
+                    content={`Pesan lele segar langsung dari ${dataRw.nama}, Kembangarum, Semarang Barat. Lokasi: ${dataRw.alamat}. Jam pengambilan: ${dataRw.jam_pengambilan || '08:00 - 17:00 WIB'}. Beli lele hidup atau lele bersih siap masak terdekat.`}
                 />
                 <meta
                     name="keywords"
@@ -146,7 +142,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                 <meta property="og:title" content={`Katalog Lele Segar ${dataRw.nama} — Lele Kita Kembangarum`} />
                 <meta
                     property="og:description"
-                    content={`Beli lele segar bioflok langsung dari kolam ${dataRw.nama}, Kelurahan Kembangarum, Semarang Barat. Alamat: ${dataRw.alamat}.`}
+                    content={`Beli lele segar langsung dari kolam ${dataRw.nama}, Kelurahan Kembangarum, Semarang Barat. Alamat: ${dataRw.alamat}.`}
                 />
             </Head>
 
@@ -187,7 +183,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                             <div className="flex flex-wrap items-center gap-2.5">
                                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-[#2F6B4F] text-white">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
-                                    <span>Kolam Bioflok RW Aktif</span>
+                                    <span>Kolam RW Aktif</span>
                                 </span>
 
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8DBF6A]/20 text-[#2F6B4F]">
@@ -227,19 +223,6 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                                     </div>
                                 </div>
                             </div>
-
-                            {/* Informasi Rekening Bank RW untuk Transfer */}
-                            {dataRw.nama_bank && (
-                                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
-                                    <div className="font-bold flex items-center gap-1.5 text-emerald-800">
-                                        <CreditCard className="w-4 h-4" />
-                                        <span>Rekening Penerima Pembayaran RW:</span>
-                                    </div>
-                                    <p className="font-semibold">
-                                        {dataRw.nama_bank} · <span className="font-mono">{dataRw.nomor_rekening}</span> (a.n {dataRw.atas_nama_rekening})
-                                    </p>
-                                </div>
-                            )}
 
                             {/* Total Stok Kolam */}
                             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#17302B] text-white text-xs font-bold shadow-xs">
@@ -431,7 +414,7 @@ export default function DetailKatalogRW({ rw, products, other_rws }: DetailKatal
                                 >
                                     <div>
                                         <div className="flex items-center justify-between text-xs text-stone-500 mb-1">
-                                            <span className="font-semibold text-[#2F6B4F]">Kolam Bioflok</span>
+                                            <span className="font-semibold text-[#2F6B4F]">Kolam Lele</span>
                                             <span>Jam: {other.jam_pengambilan || '08:00 - 17:00 WIB'}</span>
                                         </div>
                                         <h4 className="font-extrabold text-sm text-[#17302B] group-hover:text-[#2F6B4F] transition-colors">

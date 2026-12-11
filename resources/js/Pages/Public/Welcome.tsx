@@ -153,19 +153,19 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
     return (
         <div className="min-h-screen bg-[#F6F2EA] text-[#17302B] font-sans selection:bg-[#8DBF6A]/30 pb-20 md:pb-0">
             <Head>
-                <title>Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita</title>
+                <title>Lele Kita Kembangarum — Lele Segar Dekat & Pasti | LeleKita</title>
                 <meta
                     name="description"
-                    content="Lele Kita Kembangarum — Pusat pemesanan lele bioflok segar, lele konsumsi hidup, dan lele bersih siap masak langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Jual lele terdekat, stok real-time, pesan online bayar di tempat (COD) atau transfer."
+                    content="Lele Kita Kembangarum — Pusat pemesanan lele segar, lele konsumsi hidup, dan lele bersih siap masak langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Jual lele terdekat, stok real-time, pesan online bayar di tempat (COD) atau transfer."
                 />
                 <meta
                     name="keywords"
-                    content="lele kita kembangarum, lelekita kembangarum, lele kembangarum, lele kembangarum semarang, beli lele kembangarum, kolam lele kembangarum, lele segar semarang, jual lele semarang barat, lele bioflok terdekat, beli lele terdekat, pesan lele online, lele konsumsi segar, lele hidup, lele bersih siap masak, budidaya lele bioflok rw, lelekita, lele kita, supplier lele segar semarang"
+                    content="lele kita kembangarum, lelekita kembangarum, lele kembangarum, lele kembangarum semarang, beli lele kembangarum, kolam lele kembangarum, lele segar semarang, jual lele semarang barat, lele segar terdekat, beli lele terdekat, pesan lele online, lele konsumsi segar, lele hidup, lele bersih siap masak, budidaya lele rw, lelekita, lele kita, supplier lele segar semarang"
                 />
-                <meta property="og:title" content="Lele Kita Kembangarum — Lele Segar Bioflok Dekat & Pasti | LeleKita" />
+                <meta property="og:title" content="Lele Kita Kembangarum — Lele Segar Dekat & Pasti | LeleKita" />
                 <meta
                     property="og:description"
-                    content="Lele Kita Kembangarum — Pesan lele bioflok segar berkualitas langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Stok real-time, bayar via transfer bank atau COD di tempat."
+                    content="Lele Kita Kembangarum — Pesan lele segar berkualitas langsung dari kelompok kolam warga RW Kelurahan Kembangarum, Semarang Barat. Stok real-time, bayar via transfer bank atau COD di tempat."
                 />
             </Head>
 
@@ -197,7 +197,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                             </h1>
 
                             <p className="text-base sm:text-lg text-[#17302B]/75 leading-relaxed max-w-xl">
-                                <strong>LeleKita</strong> menghubungkan Anda langsung dengan pembudidaya lele bioflok. Pesan lele hidup atau lele bersih berkualitas dengan stok real-time, pembayaran COD atau transfer, dan pengambilan segar tanpa antre.
+                                <strong>LeleKita</strong> menghubungkan Anda langsung dengan pembudidaya lele warga. Pesan lele hidup atau lele bersih berkualitas dengan stok real-time, pembayaran COD atau transfer, dan pengambilan segar tanpa antre.
                             </p>
 
                             {/* Tombol Kolam Terdekat & Status Lokasi */}
@@ -277,7 +277,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                         </span>
                                     </div>
                                     <p className="text-xs sm:text-sm text-white/80 font-medium leading-relaxed">
-                                        Total kolam bioflok warga yang aktif dan siap melayani pesanan lele segar Anda.
+                                        Total kolam warga yang aktif dan siap melayani pesanan lele segar Anda.
                                     </p>
                                 </div>
                             </div>
@@ -298,7 +298,7 @@ export default function Welcome({ products, stats, network_rws }: WelcomeProps) 
                                 RW Penyedia Lele
                             </h2>
                             <p className="text-sm text-stone-600 mt-1 max-w-xl">
-                                Diurutkan berdasarkan kolam bioflok yang paling dekat dengan lokasi Anda. Klik kolam untuk membuka <b>halaman detail katalog produk</b> khusus pada RW tersebut.
+                                Diurutkan berdasarkan kolam yang paling dekat dengan lokasi Anda. Klik kolam untuk membuka <b>halaman detail katalog produk</b> khusus pada RW tersebut.
                             </p>
                         </div>
 

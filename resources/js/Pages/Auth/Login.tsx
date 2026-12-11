@@ -144,8 +144,8 @@ export default function Login({
                 </div>
             </form>
 
-            {/* Link to Register */}
-            <div className="mt-6 pt-4 border-t border-[#17302B]/10 text-center space-y-1.5 text-xs text-[#17302B]/70" data-aos="fade-up" data-aos-delay="200">
+            {/* Link to Register (Dinonaktifkan, akun dibuat oleh Superadmin) */}
+            {/* <div className="mt-6 pt-4 border-t border-[#17302B]/10 text-center space-y-1.5 text-xs text-[#17302B]/70" data-aos="fade-up" data-aos-delay="200">
                 <div>
                     Belum memiliki akun?{' '}
                     <Link
@@ -164,7 +164,7 @@ export default function Login({
                         Daftar Pengelola RW
                     </Link>
                 </div>
-            </div>
+            </div> */}
         </GuestLayout>
     );
 }

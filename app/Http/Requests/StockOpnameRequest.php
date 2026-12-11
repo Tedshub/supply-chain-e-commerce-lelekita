@@ -19,7 +19,7 @@ class StockOpnameRequest extends FormRequest
     {
         return [
             'product_id' => ['required', 'integer', 'exists:products,id'],
-            'stok_fisik' => ['required', 'numeric', 'min:0'],
+            'stok_fisik' => ['required', 'integer', 'min:0'],
             'catatan' => ['nullable', 'string', 'max:500'],
             'force' => ['nullable', 'boolean'],
         ];

@@ -136,9 +136,6 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
                           alamat: it.rw_alamat || '',
                           kontak: it.rw_kontak || '',
                           jam_pengambilan: it.rw_jam_pengambilan || '08:00',
-                          nama_bank: it.rw_nama_bank || 'Bank Jateng',
-                          nomor_rekening: it.rw_nomor_rekening || '1234567890',
-                          atas_nama_rekening: it.rw_atas_nama_rekening || 'Kas Kolam RW',
                           latitude: data.latitude,
                           longitude: data.longitude,
                           is_active: true,
@@ -514,106 +511,133 @@ export default function Checkout({ products, rws, default_location }: CheckoutPr
 
                                 {/* Rincian Pembayaran Transfer per RW Penyedia (Point 5) */}
                                 {data.metode_pembayaran === 'TRANSFER' && (
-                                    <div className="space-y-4">
-                                        {itemsByRw.length > 1 && (
-                                            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+                                    !isLoggedIn ? (
+                                        <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-3">
+                                            <div className="flex items-start gap-2.5">
                                                 <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                                                <span>
-                                                    Anda memesan dari <b>{itemsByRw.length} RW Penyedia Lele berbeda</b>. Silakan transfer ke rekening masing-masing RW di bawah dan unggah bukti pembayarannya sesuai RW tujuan.
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {itemsByRw.map((group, idx) => (
-                                            <div
-                                                key={group.rw?.id || idx}
-                                                className="p-5 rounded-2xl bg-[#F6F2EA] border border-[#17302B]/10 space-y-4"
-                                            >
-                                                <div className="flex items-start justify-between gap-4">
-                                                    <div>
-                                                        <span className="text-[11px] font-bold text-[#EE7358] uppercase tracking-wider">
-                                                            Tujuan Transfer {itemsByRw.length > 1 ? `#${idx + 1}` : ''}
-                                                        </span>
-                                                        <h3 className="text-sm font-extrabold text-[#17302B] mt-0.5">
-                                                            {group.rw?.nama || 'Kas RW'}
-                                                        </h3>
+                                                <div className="space-y-1">
+                                                    <div className="font-bold text-sm text-amber-950">
+                                                        Login Diperlukan untuk Melihat Rekening Pembayaran
                                                     </div>
-                                                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
-                                                        Rekening RW
-                                                    </span>
-                                                </div>
-
-                                                <div className="bg-white p-4 rounded-xl border border-stone-200/80 space-y-2 text-xs">
-                                                    <div className="flex justify-between items-center">
-                                                        <span className="text-stone-500">Bank / E-Wallet:</span>
-                                                        <span className="font-extrabold text-[#17302B]">
-                                                            {group.rw?.nama_bank || 'Bank Jateng'}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex justify-between items-center">
-                                                        <span className="text-stone-500">No. Rekening:</span>
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="font-mono font-black text-sm text-[#2F6B4F]">
-                                                                {group.rw?.nomor_rekening || '123-456-7890'}
-                                                            </span>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    copyRekening(
-                                                                        group.rw?.id || idx,
-                                                                        group.rw?.nomor_rekening || '123-456-7890'
-                                                                    )
-                                                                }
-                                                                className="p-1 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition-colors cursor-pointer"
-                                                                title="Salin Nomor Rekening"
-                                                            >
-                                                                {copiedRekeningId === (group.rw?.id || idx) ? (
-                                                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                                                ) : (
-                                                                    <Copy className="w-3.5 h-3.5" />
-                                                                )}
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex justify-between items-center">
-                                                        <span className="text-stone-500">Atas Nama:</span>
-                                                        <span className="font-bold text-stone-800">
-                                                            {group.rw?.atas_nama_rekening || `Kas ${group.rw?.nama}`}
-                                                        </span>
-                                                    </div>
-                                                    <div className="pt-2 border-t border-stone-100 flex justify-between items-center font-bold text-stone-700">
-                                                        <span>Nominal Transfer untuk RW Ini:</span>
-                                                        <span className="text-[#EE7358] font-extrabold text-sm">
-                                                            Rp {group.subtotal.toLocaleString('id-ID')}
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                                {/* Upload Bukti Pembayaran untuk RW ini */}
-                                                <div className="space-y-1.5 pt-1">
-                                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700">
-                                                        Unggah Bukti Transfer untuk {group.rw?.nama}
-                                                    </label>
-                                                    <div className="flex items-center gap-3">
-                                                        <input
-                                                            type="file"
-                                                            accept="image/*,application/pdf"
-                                                            onChange={(e) =>
-                                                                handleFileChangeRw(
-                                                                    group.rw?.id || idx,
-                                                                    e.target.files ? e.target.files[0] : null
-                                                                )
-                                                            }
-                                                            className="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#2F6B4F] file:text-white hover:file:bg-[#17302B] cursor-pointer"
-                                                        />
-                                                    </div>
-                                                    <p className="text-[10px] text-stone-400">
-                                                        *Format JPG, PNG, atau PDF (maks. 2 MB). Dapat juga diunggah nanti di halaman detail pesanan.
+                                                    <p className="leading-relaxed">
+                                                        Demi keamanan data pengelola kolam RW, informasi rekening tujuan transfer hanya ditampilkan setelah Anda masuk (login) sebagai pembeli.
                                                     </p>
                                                 </div>
                                             </div>
-                                        ))}
-                                    </div>
+                                            <div>
+                                                <Link
+                                                    href={route('login')}
+                                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2F6B4F] hover:bg-[#17302B] text-white font-bold text-xs transition-colors"
+                                                >
+                                                    <span>Masuk Sekarang</span>
+                                                    <ArrowRight className="w-3.5 h-3.5" />
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-4">
+                                            {itemsByRw.length > 1 && (
+                                                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+                                                    <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                                    <span>
+                                                        Anda memesan dari <b>{itemsByRw.length} RW Penyedia Lele berbeda</b>. Silakan transfer ke rekening masing-masing RW di bawah dan unggah bukti pembayarannya sesuai RW tujuan.
+                                                    </span>
+                                                </div>
+                                            )}
+
+                                            {itemsByRw.map((group, idx) => (
+                                                <div
+                                                    key={group.rw?.id || idx}
+                                                    className="p-5 rounded-2xl bg-[#F6F2EA] border border-[#17302B]/10 space-y-4"
+                                                >
+                                                    <div className="flex items-start justify-between gap-4">
+                                                        <div>
+                                                            <span className="text-[11px] font-bold text-[#EE7358] uppercase tracking-wider">
+                                                                Tujuan Transfer {itemsByRw.length > 1 ? `#${idx + 1}` : ''}
+                                                            </span>
+                                                            <h3 className="text-sm font-extrabold text-[#17302B] mt-0.5">
+                                                                {group.rw?.nama || 'Kas RW'}
+                                                            </h3>
+                                                        </div>
+                                                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                                                            Rekening RW
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="bg-white p-4 rounded-xl border border-stone-200/80 space-y-2 text-xs">
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-stone-500">Bank / E-Wallet:</span>
+                                                            <span className="font-extrabold text-[#17302B]">
+                                                                {group.rw?.nama_bank || '—'}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-stone-500">No. Rekening:</span>
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-mono font-black text-sm text-[#2F6B4F]">
+                                                                    {group.rw?.nomor_rekening || '—'}
+                                                                </span>
+                                                                {group.rw?.nomor_rekening && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            copyRekening(
+                                                                                group.rw?.id || idx,
+                                                                                group.rw?.nomor_rekening!
+                                                                            )
+                                                                        }
+                                                                        className="p-1 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition-colors cursor-pointer"
+                                                                        title="Salin Nomor Rekening"
+                                                                    >
+                                                                        {copiedRekeningId === (group.rw?.id || idx) ? (
+                                                                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                                        ) : (
+                                                                            <Copy className="w-3.5 h-3.5" />
+                                                                        )}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-stone-500">Atas Nama:</span>
+                                                            <span className="font-bold text-stone-800">
+                                                                {group.rw?.atas_nama_rekening || '—'}
+                                                            </span>
+                                                        </div>
+                                                        <div className="pt-2 border-t border-stone-100 flex justify-between items-center font-bold text-stone-700">
+                                                            <span>Nominal Transfer untuk RW Ini:</span>
+                                                            <span className="text-[#EE7358] font-extrabold text-sm">
+                                                                Rp {group.subtotal.toLocaleString('id-ID')}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Upload Bukti Pembayaran untuk RW ini */}
+                                                    <div className="space-y-1.5 pt-1">
+                                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700">
+                                                            Unggah Bukti Transfer untuk {group.rw?.nama}
+                                                        </label>
+                                                        <div className="flex items-center gap-3">
+                                                            <input
+                                                                type="file"
+                                                                accept="image/*,application/pdf"
+                                                                onChange={(e) =>
+                                                                    handleFileChangeRw(
+                                                                        group.rw?.id || idx,
+                                                                        e.target.files ? e.target.files[0] : null
+                                                                    )
+                                                                }
+                                                                className="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#2F6B4F] file:text-white hover:file:bg-[#17302B] cursor-pointer"
+                                                            />
+                                                        </div>
+                                                        <p className="text-[10px] text-stone-400">
+                                                            *Format JPG, PNG, atau PDF (maks. 2 MB). Dapat juga diunggah nanti di halaman detail pesanan.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )
                                 )}
 
                                 {/* Rincian jika COD dipilih */}

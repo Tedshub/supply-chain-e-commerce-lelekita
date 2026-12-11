@@ -91,9 +91,10 @@ export default function Register({ initialRole = 'pembeli' }: Props) {
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        post(route('register'), {
-            onFinish: () => reset('password', 'password_confirmation'),
-        });
+        // Dinonaktifkan: pendaftaran akun dilakukan melalui panel Superadmin
+        // post(route('register'), {
+        //     onFinish: () => reset('password', 'password_confirmation'),
+        // });
     };
 
     return (

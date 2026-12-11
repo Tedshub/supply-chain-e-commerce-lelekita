@@ -100,7 +100,7 @@ class ReportController extends Controller
             echo 'td { padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; }';
             echo 'tr:nth-child(even) { background-color: #f9fafb; }';
             echo '.num { mso-number-format:"\#\,\#\#0"; text-align: right; }';
-            echo '.text { mso-number-format:"\@"; }';
+            echo '.text { mso-number-format:"\@"; white-space: nowrap; }';
             echo '.center { text-align: center; }';
             echo '</style></head><body>';
             echo '<h2>LAPORAN PENJUALAN LELE — LELEKITA (SUPERADMIN)</h2>';
@@ -127,8 +127,8 @@ class ReportController extends Controller
                     echo '<tr>';
                     echo '<td class="center">'.$no++.'</td>';
                     echo '<td class="text">'.htmlspecialchars($order->kode_pesanan).'</td>';
-                    echo '<td>'.$order->created_at->format('Y-m-d H:i').'</td>';
-                    echo '<td>'.htmlspecialchars($order->user ? $order->user->name : '-').'</td>';
+                    echo '<td class="text">'.($order->created_at?->format('Y-m-d H:i') ?? '-').'</td>';
+                    echo '<td>'.htmlspecialchars($order->user ? $order->user->name : 'Akun Telah Dihapus').'</td>';
                     echo '<td>'.htmlspecialchars($order->user ? $order->user->email : '-').'</td>';
                     echo '<td>'.htmlspecialchars($order->alamat_snapshot).'</td>';
                     echo '<td>'.htmlspecialchars($rwNames ?: '-').'</td>';
@@ -183,6 +183,7 @@ class ReportController extends Controller
             echo 'td { padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; }';
             echo 'tr:nth-child(even) { background-color: #f9fafb; }';
             echo '.num { mso-number-format:"0\.0"; text-align: right; }';
+            echo '.text { mso-number-format:"\@"; white-space: nowrap; }';
             echo '.center { text-align: center; }';
             echo '</style></head><body>';
             echo '<h2>LAPORAN INVENTARIS STOK KOLAM RW — LELEKITA</h2>';
@@ -212,7 +213,7 @@ class ReportController extends Controller
                     echo '<td class="num">'.$stock->stok_kg.'</td>';
                     echo '<td class="num">'.$stock->stok_dipesan_kg.'</td>';
                     echo '<td class="num">'.$stock->stok_tersedia.'</td>';
-                    echo '<td>'.$stock->updated_at->format('Y-m-d H:i').'</td>';
+                    echo '<td class="text">'.($stock->updated_at?->format('Y-m-d H:i') ?? '-').'</td>';
                     echo '</tr>';
                 }
             });

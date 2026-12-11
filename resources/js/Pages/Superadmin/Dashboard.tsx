@@ -183,7 +183,7 @@ export default function Dashboard({ stats, ringkasan_pesanan, pesanan_terbaru }:
                             {stats.total_rw_aktif} <span className="text-sm font-semibold text-stone-500">/ {stats.total_rw} RW</span>
                         </div>
                         <div className="text-xs text-stone-500 mt-1">
-                            Terhubung sistem bioflok terpadu
+                            Terhubung sistem kolam RW terpadu
                         </div>
                     </div>
 

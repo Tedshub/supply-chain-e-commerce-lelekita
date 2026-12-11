@@ -38,7 +38,7 @@ export default function StockOpname({ rw, products_stock, opname_history }: Stoc
 
     const { data, setData, post, processing, errors, reset } = useForm({
         product_id: products_stock[0]?.id || '',
-        stok_fisik: products_stock[0]?.stok_kg || 0,
+        stok_fisik: products_stock[0] ? String(Math.round(products_stock[0].stok_kg)) : '',
         catatan: '',
         force: false,
     });
@@ -50,17 +50,24 @@ export default function StockOpname({ rw, products_stock, opname_history }: Stoc
             setData((prev) => ({
                 ...prev,
                 product_id: p.id,
-                stok_fisik: p.stok_kg,
+                stok_fisik: String(Math.round(p.stok_kg)),
             }));
         }
     };
 
-    const selisih = Math.round((Number(data.stok_fisik) - produkTerpilih.stok_kg) * 100) / 100;
-    const adaSelisih = Math.abs(selisih) > 0.001;
-    const diBawahReservasi = Number(data.stok_fisik) < produkTerpilih.stok_dipesan_kg;
+    const stokFisikStr = String(data.stok_fisik).trim();
+    const isStokKosong = stokFisikStr === '' || !/^\d+$/.test(stokFisikStr);
+    const stokFisikNum = isStokKosong ? 0 : parseInt(stokFisikStr, 10);
+
+    const selisih = isStokKosong || !produkTerpilih
+        ? 0
+        : Math.round((stokFisikNum - produkTerpilih.stok_kg) * 100) / 100;
+    const adaSelisih = !isStokKosong && Math.abs(selisih) > 0.001;
+    const diBawahReservasi = !isStokKosong && produkTerpilih ? stokFisikNum < produkTerpilih.stok_dipesan_kg : false;
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (isStokKosong) return;
         post(route('admin.stock_opname.store'), {
             onSuccess: () => {
                 reset('catatan', 'force');
@@ -132,11 +139,11 @@ export default function StockOpname({ rw, products_stock, opname_history }: Stoc
                                     Hasil Timbangan Fisik Aktual (kg)
                                 </label>
                                 <input
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
+                                    type="text"
+                                    inputMode="numeric"
                                     value={data.stok_fisik}
-                                    onChange={(e) => setData('stok_fisik', parseFloat(e.target.value) || 0)}
+                                    onChange={(e) => setData('stok_fisik', e.target.value.replace(/[^0-9]/g, ''))}
+                                    placeholder="Masukkan jumlah stok (bilangan bulat)"
                                     className="w-full rounded-2xl border-stone-200 focus:border-[#2F6B4F] focus:ring-[#2F6B4F] text-lg font-bold"
                                     required
                                 />
@@ -202,8 +209,8 @@ export default function StockOpname({ rw, products_stock, opname_history }: Stoc
 
                             <button
                                 type="submit"
-                                disabled={processing}
-                                className="w-full py-3.5 px-4 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-extrabold text-sm shadow-md transition-all active:scale-95 disabled:opacity-50"
+                                disabled={processing || isStokKosong}
+                                className="w-full py-3.5 px-4 rounded-full bg-[#17302B] hover:bg-[#2F6B4F] text-white font-extrabold text-sm shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
                                 {processing ? 'Menyimpan Opname...' : 'Simpan Stock Opname & Update Stok'}
                             </button>
